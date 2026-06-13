@@ -1,0 +1,130 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bahri et~al.(2022)Bahri, Jiang, Tay, and Metzler]{bahri2022scarf}
+Dara Bahri, Heinrich Jiang, Yi~Tay, and Donald Metzler.
+\newblock {SCARF}: Self-supervised contrastive learning using random feature
+  corruption.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+
+\bibitem[Bhatia et~al.(2016)Bhatia, Dahiya, Jain, Kar, Mittal, Prabhu, and
+  Varma]{bhatia2016xmlrepo}
+Kush Bhatia, Kunal Dahiya, Himanshu Jain, Purushottam Kar, Anshul Mittal,
+  Yashoteja Prabhu, and Manik Varma.
+\newblock The extreme classification repository: Multi-label datasets and code.
+\newblock \url{http://manikvarma.org/downloads/XC/XMLRepository.html}, 2016.
+\newblock TODO: verify author list / year for the specific datasets cited.
+
+\bibitem[Chang and Lin(2011)]{chang2011libsvm}
+Chih-Chung Chang and Chih-Jen Lin.
+\newblock {LIBSVM}: A library for support vector machines.
+\newblock \emph{ACM Transactions on Intelligent Systems and Technology},
+  2\penalty0 (3), 2011.
+
+\bibitem[Chen et~al.(2020)Chen, Kornblith, Norouzi, and Hinton]{chen2020simclr}
+Ting Chen, Simon Kornblith, Mohammad Norouzi, and Geoffrey Hinton.
+\newblock A simple framework for contrastive learning of visual
+  representations.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2020.
+
+\bibitem[Chuang et~al.(2020)Chuang, Robinson, Lin, Torralba, and
+  Jegelka]{chuang2020dcl}
+Ching-Yao Chuang, Joshua Robinson, Yen-Chen Lin, Antonio Torralba, and Stefanie
+  Jegelka.
+\newblock Debiased contrastive learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[de~Boor(1978)]{deboor1978}
+Carl de~Boor.
+\newblock \emph{A Practical Guide to Splines}.
+\newblock Springer, 1978.
+
+\bibitem[Gorishniy et~al.(2022)Gorishniy, Rubachev, and
+  Babenko]{gorishniy2022embeddings}
+Yury Gorishniy, Ivan Rubachev, and Artem Babenko.
+\newblock On embeddings for numerical features in tabular deep learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2022.
+
+\bibitem[Jing et~al.(2022)Jing, Vincent, LeCun, and Tian]{jing2022dimcollapse}
+Li~Jing, Pascal Vincent, Yann LeCun, and Yuandong Tian.
+\newblock Understanding dimensional collapse in contrastive self-supervised
+  learning.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+
+\bibitem[Khosla et~al.(2020)Khosla, Teterwak, Wang, Sarna, Tian, Isola,
+  Maschinot, Liu, and Krishnan]{khosla2020supcon}
+Prannay Khosla, Piotr Teterwak, Chen Wang, Aaron Sarna, Yonglong Tian, Phillip
+  Isola, Aaron Maschinot, Ce~Liu, and Dilip Krishnan.
+\newblock Supervised contrastive learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Liu et~al.(2024)Liu, Wang, Vaidya, Ruehle, Halverson,
+  Solja{\v{c}}i{\'c}, Hou, and Tegmark]{liu2024kan}
+Ziming Liu, Yixuan Wang, Sachin Vaidya, Fabian Ruehle, James Halverson, Marin
+  Solja{\v{c}}i{\'c}, Thomas~Y. Hou, and Max Tegmark.
+\newblock {KAN}: Kolmogorov--arnold networks.
+\newblock \emph{arXiv preprint arXiv:2404.19756}, 2024.
+
+\bibitem[Tian et~al.(2020)Tian, Sun, Poole, Krishnan, Schmid, and
+  Isola]{tian2020infomin}
+Yonglong Tian, Chen Sun, Ben Poole, Dilip Krishnan, Cordelia Schmid, and
+  Phillip Isola.
+\newblock What makes for good views for contrastive learning?
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Tsoumakas et~al.(2011)Tsoumakas, Spyromitros-Xioufis, Vilcek, and
+  Vlahavas]{tsoumakas2011mulan}
+Grigorios Tsoumakas, Eleftherios Spyromitros-Xioufis, Jozef Vilcek, and Ioannis
+  Vlahavas.
+\newblock {MULAN}: A java library for multi-label learning.
+\newblock \emph{Journal of Machine Learning Research}, 12, 2011.
+
+\bibitem[Ucar et~al.(2021)Ucar, Hajiramezanali, and Edwards]{ucar2021subtab}
+Talip Ucar, Ehsan Hajiramezanali, and Lindsay Edwards.
+\newblock {SubTab}: Subsetting features of tabular data for self-supervised
+  representation learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2021.
+\newblock TODO: verify page/volume metadata.
+
+\bibitem[van~den Oord et~al.(2018)van~den Oord, Li, and Vinyals]{oord2018cpc}
+A{\"a}ron van~den Oord, Yazhe Li, and Oriol Vinyals.
+\newblock Representation learning with contrastive predictive coding.
+\newblock \emph{arXiv preprint arXiv:1807.03748}, 2018.
+
+\bibitem[Wahba(1990)]{wahba1990}
+Grace Wahba.
+\newblock \emph{Spline Models for Observational Data}.
+\newblock SIAM, 1990.
+
+\bibitem[Wang and Isola(2020)]{wang2020alignment}
+Tongzhou Wang and Phillip Isola.
+\newblock Understanding contrastive representation learning through alignment
+  and uniformity on the hypersphere.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2020.
+
+\bibitem[Yoon et~al.(2020)Yoon, Zhang, Jordon, and van~der
+  Schaar]{yoon2020vime}
+Jinsung Yoon, Yao Zhang, James Jordon, and Mihaela van~der Schaar.
+\newblock {VIME}: Extending the success of self- and semi-supervised learning
+  to tabular domain.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Zbontar et~al.(2021)Zbontar, Jing, Misra, LeCun, and
+  Deny]{zbontar2021barlow}
+Jure Zbontar, Li~Jing, Ishan Misra, Yann LeCun, and St{\'e}phane Deny.
+\newblock Barlow twins: Self-supervised learning via redundancy reduction.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2021.
+
+\end{thebibliography}

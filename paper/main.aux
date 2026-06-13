@@ -1,0 +1,143 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{chen2020simclr,oord2018cpc}
+\citation{liu2024kan}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Self-supervised contrastive learning.}{2}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why this is attractive --- and hard --- for tabular, multi-label data.}{2}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why a plain MLP may struggle, and why spline edges are interesting.}{2}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{This is not "KAN instead of MLP".}{2}{section*.5}\protected@file@percent }
+\citation{chen2020simclr}
+\citation{oord2018cpc}
+\citation{wang2020alignment}
+\citation{jing2022dimcollapse}
+\citation{chuang2020dcl}
+\citation{khosla2020supcon}
+\citation{zbontar2021barlow}
+\citation{tian2020infomin}
+\citation{bahri2022scarf}
+\citation{yoon2020vime}
+\citation{ucar2021subtab}
+\citation{liu2024kan}
+\citation{deboor1978}
+\citation{gorishniy2022embeddings}
+\citation{wahba1990}
+\citation{ucar2021subtab,bhatia2016xmlrepo}
+\citation{chang2011libsvm}
+\citation{tsoumakas2011mulan}
+\@writefile{toc}{\contentsline {paragraph}{Research question.}{3}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Background and Rationale}{3}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Contrastive objectives.}{3}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Tabular self-supervision and corruption views.}{3}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Kolmogorov--Arnold Networks and learnable edges.}{3}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why curvature/smoothness is a meaningful regulariser.}{3}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why multi-label tabular data is the right test bed.}{3}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Why These Datasets?}{3}{section.3}\protected@file@percent }
+\newlabel{sec:data}{{3}{3}{Why These Datasets?}{section.3}{}}
+\citation{tsoumakas2011mulan}
+\citation{bhatia2016xmlrepo}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces The nine benchmarks. "Cardinality" = average labels per row; "median distinct" = median number of distinct values a feature takes ($\approx 2$ means binary). The set deliberately decouples label count from feature type. \emph  {Takeaway: there are both continuous and binary datasets at low and high label counts, so any effect of label count can be separated from an effect of feature type.}}}{4}{table.caption.12}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{tab:data}{{1}{4}{The nine benchmarks. "Cardinality" = average labels per row; "median distinct" = median number of distinct values a feature takes ($\approx 2$ means binary). The set deliberately decouples label count from feature type. \emph {Takeaway: there are both continuous and binary datasets at low and high label counts, so any effect of label count can be separated from an effect of feature type.}}{table.caption.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Are there better free, accessible datasets?}{4}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}The Contrastive Learning Framework}{4}{section.4}\protected@file@percent }
+\newlabel{sec:framework}{{4}{4}{The Contrastive Learning Framework}{section.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{Views (augmentations).}{4}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{NT-Xent loss.}{5}{section*.14}\protected@file@percent }
+\newlabel{eq:ntxent}{{1}{5}{NT-Xent loss}{equation.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The two-view contrastive pipeline. One row produces two corrupted views; a single shared encoder maps both to representations $z_1,z_2$. Training pulls the two views of the \emph  {same} row together and pushes other rows apart. \emph  {Takeaway: the encoder is forced to keep what is stable across corruption and discard what the augmentation perturbs.}}}{5}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:pipeline}{{1}{5}{The two-view contrastive pipeline. One row produces two corrupted views; a single shared encoder maps both to representations $z_1,z_2$. Training pulls the two views of the \emph {same} row together and pushes other rows apart. \emph {Takeaway: the encoder is forced to keep what is stable across corruption and discard what the augmentation perturbs.}}{figure.caption.15}{}}
+\@writefile{toc}{\contentsline {paragraph}{Evaluation: frozen encoder + linear probe.}{5}{section*.16}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces The evaluation protocol. Labels enter only at step 3, to train a \emph  {linear} read-out on the frozen representation. \emph  {Takeaway: a high score means the self-supervised representation already exposed the label structure in a linearly readable way.}}}{5}{figure.caption.17}\protected@file@percent }
+\newlabel{fig:probe}{{2}{5}{The evaluation protocol. Labels enter only at step 3, to train a \emph {linear} read-out on the frozen representation. \emph {Takeaway: a high score means the self-supervised representation already exposed the label structure in a linearly readable way.}}{figure.caption.17}{}}
+\@writefile{toc}{\contentsline {paragraph}{Geometry diagnostics.}{5}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Spline-Edge (KAN) Encoders}{5}{section.5}\protected@file@percent }
+\newlabel{sec:kan}{{5}{5}{Spline-Edge (KAN) Encoders}{section.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{The three encoders.}{5}{section*.19}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces A plain edge multiplies its input by a single weight; a spline edge sends it through a \emph  {learned 1-D curve}. \emph  {Takeaway: the spline edge has far more freedom to shape how each feature contributes --- including flattening some regions and keeping others steep.}}}{6}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:edge}{{3}{6}{A plain edge multiplies its input by a single weight; a spline edge sends it through a \emph {learned 1-D curve}. \emph {Takeaway: the spline edge has far more freedom to shape how each feature contributes --- including flattening some regions and keeping others steep.}}{figure.caption.20}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces B-spline basis (grey) and a learned edge (blue). Each bump has \emph  {local support} (it is non-zero only near its grid cell), so changing one coefficient changes the curve only locally; the weighted sum is a smooth cubic curve. \emph  {Takeaway: a handful of coefficients describes a flexible smooth shape, and equal coefficients would give a straight line --- the simple special case.}}}{6}{figure.caption.21}\protected@file@percent }
+\newlabel{fig:bspline}{{4}{6}{B-spline basis (grey) and a learned edge (blue). Each bump has \emph {local support} (it is non-zero only near its grid cell), so changing one coefficient changes the curve only locally; the weighted sum is a smooth cubic curve. \emph {Takeaway: a handful of coefficients describes a flexible smooth shape, and equal coefficients would give a straight line --- the simple special case.}}{figure.caption.21}{}}
+\@writefile{toc}{\contentsline {paragraph}{Why spline curves could help multi-label representations.}{6}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}The Curvature Penalty}{6}{section.6}\protected@file@percent }
+\newlabel{sec:curv}{{6}{6}{The Curvature Penalty}{section.6}{}}
+\@writefile{toc}{\contentsline {paragraph}{What curvature is.}{6}{section*.24}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces The three parameter-matched encoders. \textcolor {basisc}{\textbf  {basis}}{} keeps the spline \emph  {interface} (a fixed feature expansion) but uses ordinary layers; \textcolor {splinec}{\textbf  {spline}}{} additionally learns a curve on every edge through depth. \emph  {Takeaway: comparing \textcolor {basisc}{\textbf  {basis}}{} to \textcolor {splinec}{\textbf  {spline}}{} separates "the interface helped" from "the learnable depth helped".}}}{7}{figure.caption.22}\protected@file@percent }
+\newlabel{fig:arch}{{5}{7}{The three parameter-matched encoders. \basis {} keeps the spline \emph {interface} (a fixed feature expansion) but uses ordinary layers; \spline {} additionally learns a curve on every edge through depth. \emph {Takeaway: comparing \basis {} to \spline {} separates "the interface helped" from "the learnable depth helped".}}{figure.caption.22}{}}
+\newlabel{eq:omega}{{2}{7}{What curvature is}{equation.2}{}}
+\newlabel{eq:curvloss}{{3}{7}{What curvature is}{equation.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Why it is not weight decay.}{7}{section*.25}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Curvature intuition. The penalty pushes a wiggly edge (red) toward a smoother one (blue) \emph  {without} forcing it flat: the useful overall slope is preserved while the unnecessary wiggle is reduced. \emph  {Takeaway: curvature controls bending, not size --- which is why it differs from weight decay.}}}{7}{figure.caption.26}\protected@file@percent }
+\newlabel{fig:curvint}{{6}{7}{Curvature intuition. The penalty pushes a wiggly edge (red) toward a smoother one (blue) \emph {without} forcing it flat: the useful overall slope is preserved while the unnecessary wiggle is reduced. \emph {Takeaway: curvature controls bending, not size --- which is why it differs from weight decay.}}{figure.caption.26}{}}
+\@writefile{toc}{\contentsline {paragraph}{Where the idea came from, and where it is tested.}{7}{section*.27}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}The Experimental Line E0--E6}{8}{section.7}\protected@file@percent }
+\newlabel{sec:line}{{7}{8}{The Experimental Line E0--E6}{section.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces The roadmap. Each box's result determines the next question: a win (E1) leads to ``where from'' (E2), which leads to ``what geometry'' (E3), which motivates the curvature exploit (E4), whose mechanism prompts the corruption test (E5), and finally the generalisation question (E6). \emph  {Takeaway: this is one argument, not a bag of experiments.}}}{8}{figure.caption.28}\protected@file@percent }
+\newlabel{fig:roadmap}{{7}{8}{The roadmap. Each box's result determines the next question: a win (E1) leads to ``where from'' (E2), which leads to ``what geometry'' (E3), which motivates the curvature exploit (E4), whose mechanism prompts the corruption test (E5), and finally the generalisation question (E6). \emph {Takeaway: this is one argument, not a bag of experiments.}}{figure.caption.28}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}E0 --- Setup}{8}{subsection.7.1}\protected@file@percent }
+\newlabel{sec:e0}{{7.1}{8}{E0 --- Setup}{subsection.7.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Parameter parity. All three encoders are matched per dataset to within $0.32\%$. \emph  {Takeaway: every comparison in this report is parameter-fair.}}}{8}{table.caption.29}\protected@file@percent }
+\newlabel{tab:parity}{{2}{8}{Parameter parity. All three encoders are matched per dataset to within $0.32\%$. \emph {Takeaway: every comparison in this report is parameter-fair.}}{table.caption.29}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}E1 --- Premise: is there an advantage?}{9}{subsection.7.2}\protected@file@percent }
+\newlabel{sec:e1}{{7.2}{9}{E1 --- Premise: is there an advantage?}{subsection.7.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces E1 premise (spec tier). Margin is \textcolor {splinec}{\textbf  {spline}}{}$-$\textcolor {plainc}{\textbf  {plain}}{} in macro-AUROC{}; $p$ is the paired seed-bootstrap probability the margin is $\le 0$. \emph  {Takeaway: the spline encoder wins on 4/5, and the wins are largest exactly on the two datasets with the most labels.}}}{9}{table.caption.30}\protected@file@percent }
+\newlabel{tab:e1}{{3}{9}{E1 premise (spec tier). Margin is \spline {}$-$\plain {} in \auroc {}; $p$ is the paired seed-bootstrap probability the margin is $\le 0$. \emph {Takeaway: the spline encoder wins on 4/5, and the wins are largest exactly on the two datasets with the most labels.}}{table.caption.30}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}E2 --- Localization: where does the advantage come from?}{9}{subsection.7.3}\protected@file@percent }
+\newlabel{sec:e2}{{7.3}{9}{E2 --- Localization: where does the advantage come from?}{subsection.7.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces E2 localization (spec tier). \emph  {Takeaway: the advantage has two sources --- mostly the fixed interface on bibtex/scene/emotions, but mostly learnable depth on mediamill (interface explains only $24\%$).}}}{9}{table.caption.31}\protected@file@percent }
+\newlabel{tab:e2}{{4}{9}{E2 localization (spec tier). \emph {Takeaway: the advantage has two sources --- mostly the fixed interface on bibtex/scene/emotions, but mostly learnable depth on mediamill (interface explains only $24\%$).}}{table.caption.31}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.4}E3 --- Geometry: what changes in the representation?}{10}{subsection.7.4}\protected@file@percent }
+\newlabel{sec:e3}{{7.4}{10}{E3 --- Geometry: what changes in the representation?}{subsection.7.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces E3 geometry (spec tier). Alignment is shown for all three arms (lower = more view-invariant); uniformity and effective rank are for \textcolor {splinec}{\textbf  {spline}}{}. \emph  {Takeaway: the spline encoder is much more invariant everywhere, and on the depth-driven mediamill the \textcolor {basisc}{\textbf  {basis}}{} arm stays plain-like --- so the invariance is built by learnable depth, not the interface.}}}{10}{table.caption.32}\protected@file@percent }
+\newlabel{tab:e3}{{5}{10}{E3 geometry (spec tier). Alignment is shown for all three arms (lower = more view-invariant); uniformity and effective rank are for \spline {}. \emph {Takeaway: the spline encoder is much more invariant everywhere, and on the depth-driven mediamill the \basis {} arm stays plain-like --- so the invariance is built by learnable depth, not the interface.}}{table.caption.32}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.5}E4 --- Exploitation: the curvature knob}{10}{subsection.7.5}\protected@file@percent }
+\newlabel{sec:e4}{{7.5}{10}{E4 --- Exploitation: the curvature knob}{subsection.7.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces E4 on mediamill (spec tier). Left: the spline curvature response. Right: the plain weight-decay control. \emph  {Takeaway: curvature improves the spline arm to an interior optimum near $\lambda _C\!=\!30$ ($+1.7$ points), while extra weight decay only \emph  {hurts} the plain arm.}}}{10}{table.caption.33}\protected@file@percent }
+\newlabel{tab:e4}{{6}{10}{E4 on mediamill (spec tier). Left: the spline curvature response. Right: the plain weight-decay control. \emph {Takeaway: curvature improves the spline arm to an interior optimum near $\lambda _C\!=\!30$ ($+1.7$ points), while extra weight decay only \emph {hurts} the plain arm.}}{table.caption.33}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces The curvature response on mediamill (spec tier). The spline arm improves to an interior optimum near $\lambda _C=30$ then eases; the plain arm's analogous control only degrades. \emph  {Takeaway: the gain is a real, well-behaved effect of curvature, and it is not something the conventional control can imitate on this dataset.}}}{11}{figure.caption.34}\protected@file@percent }
+\newlabel{fig:curve}{{8}{11}{The curvature response on mediamill (spec tier). The spline arm improves to an interior optimum near $\lambda _C=30$ then eases; the plain arm's analogous control only degrades. \emph {Takeaway: the gain is a real, well-behaved effect of curvature, and it is not something the conventional control can imitate on this dataset.}}{figure.caption.34}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.6}E5 --- The corruption operator}{11}{subsection.7.6}\protected@file@percent }
+\newlabel{sec:e5}{{7.6}{11}{E5 --- The corruption operator}{subsection.7.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces E5 (spec tier). Left: masking-channel spread per arm. Right: corruption-only (SCARF-style) recipe. \emph  {Takeaway: the advantage clearly survives a different corruption recipe ($+3.4$ points), but at this tier a spline-specific channel \emph  {sensitivity} is not established (the plain arm's spread is comparable).}}}{11}{table.caption.35}\protected@file@percent }
+\newlabel{tab:e5}{{7}{11}{E5 (spec tier). Left: masking-channel spread per arm. Right: corruption-only (SCARF-style) recipe. \emph {Takeaway: the advantage clearly survives a different corruption recipe ($+3.4$ points), but at this tier a spline-specific channel \emph {sensitivity} is not established (the plain arm's spread is comparable).}}{table.caption.35}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.7}E6 --- Generalization: when does the advantage appear?}{12}{subsection.7.7}\protected@file@percent }
+\newlabel{sec:e6}{{7.7}{12}{E6 --- Generalization: when does the advantage appear?}{subsection.7.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces E6 across all nine datasets (spec tier), sorted by label count. \emph  {Takeaway: continuous low-label datasets show essentially no average gain; every high-label dataset (binary or continuous) wins --- the advantage tracks label count, not feature type.}}}{12}{table.caption.36}\protected@file@percent }
+\newlabel{tab:e6}{{8}{12}{E6 across all nine datasets (spec tier), sorted by label count. \emph {Takeaway: continuous low-label datasets show essentially no average gain; every high-label dataset (binary or continuous) wins --- the advantage tracks label count, not feature type.}}{table.caption.36}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces The spline$-$plain advantage versus label count across nine datasets. Low-label datasets cluster around zero (some negative); every dataset with $\ge 50$ labels shows a clear positive gap. \emph  {Takeaway: label count, not feature type, predicts when the spline encoder helps (Spearman $0.837$, $p=0.005$).}}}{12}{figure.caption.37}\protected@file@percent }
+\newlabel{fig:scatter}{{9}{12}{The spline$-$plain advantage versus label count across nine datasets. Low-label datasets cluster around zero (some negative); every dataset with $\ge 50$ labels shows a clear positive gap. \emph {Takeaway: label count, not feature type, predicts when the spline encoder helps (Spearman $0.837$, $p=0.005$).}}{figure.caption.37}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Full-Tier Promotion}{13}{section.8}\protected@file@percent }
+\newlabel{sec:promotion}{{8}{13}{Full-Tier Promotion}{section.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces P1 premise at full tier. \emph  {Takeaway: the premise strengthens --- the spline now wins on all five datasets (yeast flips to a small win), with the largest gaps still on the high-label sets.}}}{13}{table.caption.38}\protected@file@percent }
+\newlabel{tab:p1}{{9}{13}{P1 premise at full tier. \emph {Takeaway: the premise strengthens --- the spline now wins on all five datasets (yeast flips to a small win), with the largest gaps still on the high-label sets.}}{table.caption.38}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces P2 curvature and P3 corruption at full tier, mediamill. \emph  {Takeaway: curvature holds ($+1.7$ points, interior optimum; the plain control does nothing); the channel \emph  {sensitivity} asymmetry is now confirmed ($\sim \!9\times $), the SCARF advantage holds, and the contribution trick self-repairs to nearly zero.}}}{13}{table.caption.39}\protected@file@percent }
+\newlabel{tab:p23}{{10}{13}{P2 curvature and P3 corruption at full tier, mediamill. \emph {Takeaway: curvature holds ($+1.7$ points, interior optimum; the plain control does nothing); the channel \emph {sensitivity} asymmetry is now confirmed ($\sim \!9\times $), the SCARF advantage holds, and the contribution trick self-repairs to nearly zero.}}{table.caption.39}{}}
+\@writefile{toc}{\contentsline {paragraph}{Validation honesty note.}{13}{section*.40}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Final Thesis Claim}{13}{section.9}\protected@file@percent }
+\newlabel{sec:claim}{{9}{13}{Final Thesis Claim}{section.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {10}Future Work}{14}{section.10}\protected@file@percent }
+\newlabel{sec:future}{{10}{14}{Future Work}{section.10}{}}
+\bibstyle{plainnat}
+\bibdata{refs}
+\bibcite{bahri2022scarf}{{1}{2022}{{Bahri et~al.}}{{Bahri, Jiang, Tay, and Metzler}}}
+\bibcite{bhatia2016xmlrepo}{{2}{2016}{{Bhatia et~al.}}{{Bhatia, Dahiya, Jain, Kar, Mittal, Prabhu, and Varma}}}
+\bibcite{chang2011libsvm}{{3}{2011}{{Chang and Lin}}{{}}}
+\bibcite{chen2020simclr}{{4}{2020}{{Chen et~al.}}{{Chen, Kornblith, Norouzi, and Hinton}}}
+\bibcite{chuang2020dcl}{{5}{2020}{{Chuang et~al.}}{{Chuang, Robinson, Lin, Torralba, and Jegelka}}}
+\bibcite{deboor1978}{{6}{1978}{{de~Boor}}{{}}}
+\bibcite{gorishniy2022embeddings}{{7}{2022}{{Gorishniy et~al.}}{{Gorishniy, Rubachev, and Babenko}}}
+\bibcite{jing2022dimcollapse}{{8}{2022}{{Jing et~al.}}{{Jing, Vincent, LeCun, and Tian}}}
+\bibcite{khosla2020supcon}{{9}{2020}{{Khosla et~al.}}{{Khosla, Teterwak, Wang, Sarna, Tian, Isola, Maschinot, Liu, and Krishnan}}}
+\bibcite{liu2024kan}{{10}{2024}{{Liu et~al.}}{{Liu, Wang, Vaidya, Ruehle, Halverson, Solja{\v {c}}i{\'c}, Hou, and Tegmark}}}
+\bibcite{tian2020infomin}{{11}{2020}{{Tian et~al.}}{{Tian, Sun, Poole, Krishnan, Schmid, and Isola}}}
+\bibcite{tsoumakas2011mulan}{{12}{2011}{{Tsoumakas et~al.}}{{Tsoumakas, Spyromitros-Xioufis, Vilcek, and Vlahavas}}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{15}{section.11}\protected@file@percent }
+\bibcite{ucar2021subtab}{{13}{2021}{{Ucar et~al.}}{{Ucar, Hajiramezanali, and Edwards}}}
+\bibcite{oord2018cpc}{{14}{2018}{{van~den Oord et~al.}}{{van~den Oord, Li, and Vinyals}}}
+\bibcite{wahba1990}{{15}{1990}{{Wahba}}{{}}}
+\bibcite{wang2020alignment}{{16}{2020}{{Wang and Isola}}{{}}}
+\bibcite{yoon2020vime}{{17}{2020}{{Yoon et~al.}}{{Yoon, Zhang, Jordon, and van~der Schaar}}}
+\bibcite{zbontar2021barlow}{{18}{2021}{{Zbontar et~al.}}{{Zbontar, Jing, Misra, LeCun, and Deny}}}
+\gdef \@abspage@last{16}
