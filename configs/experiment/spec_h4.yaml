@@ -1,0 +1,11 @@
+# @package _global_
+# SPEC H4: yeast + bibtex (memory stress), seed 42, lambda_f scan; assert GPU mem budget.
+experiment:
+  name: spec_h4
+  tag: spec
+  datasets: [yeast, bibtex]
+  lambda_f_grid: [1.0e-3, 1.0e-2, 1.0e-1]
+run:
+  seeds: [42]
+  epochs: 25
+  batch_size: 256

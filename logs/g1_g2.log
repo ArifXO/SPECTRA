@@ -1,0 +1,206 @@
+=== G1 starting ===
+[g1] yeast bemlp s42 test=0.6902 align=0.1705
+[g1] yeast bemlp s1337 test=0.7116 align=0.1640
+[g1] yeast bemlp s2024 test=0.6876 align=0.1702
+[g1] yeast bemlp s7 test=0.7152 align=0.1722
+[g1] yeast bemlp s9001 test=0.6851 align=0.1672
+[g1] scene bemlp s42 test=0.9419 align=0.1021
+[g1] scene bemlp s1337 test=0.9410 align=0.1108
+[g1] scene bemlp s2024 test=0.9480 align=0.1090
+[g1] scene bemlp s7 test=0.9461 align=0.1033
+[g1] scene bemlp s9001 test=0.9439 align=0.1031
+[g1] emotions bemlp s42 test=0.8303 align=0.2299
+[g1] emotions bemlp s1337 test=0.8205 align=0.2401
+[g1] emotions bemlp s2024 test=0.8386 align=0.2521
+[g1] emotions bemlp s7 test=0.8310 align=0.2242
+[g1] emotions bemlp s9001 test=0.8295 align=0.2133
+[g1] mediamill bemlp s42 test=0.7455 align=0.0962
+[g1] mediamill bemlp s1337 test=0.7486 align=0.0974
+[g1] mediamill bemlp s2024 test=0.7469 align=0.0948
+[g1] mediamill bemlp s7 test=0.7397 align=0.0972
+[g1] mediamill bemlp s9001 test=0.7640 align=0.0961
+[g1] bibtex bemlp s42 test=0.8950 align=0.1090
+[g1] bibtex bemlp s1337 test=0.8764 align=0.1133
+[g1] bibtex bemlp s2024 test=0.8860 align=0.1053
+[g1] bibtex bemlp s7 test=0.8674 align=0.1115
+[g1] bibtex bemlp s9001 test=0.8872 align=0.1202
+wrote A:\UNI\CSE400\New folder\runs\g1_dissect\g1.csv — join with SCONE sweep_h2(lambda=0)/sweep_h3(delta=0) for the verdict
+=== G1 done ===
+=== G2 starting ===
+[g2] yeast kan l=3.0 s42 val=0.6933 test=0.7101
+[g2] yeast kan l=10.0 s42 val=0.6956 test=0.7121
+[g2] yeast kan l=30.0 s42 val=0.6891 test=0.7106
+[g2] yeast kan l=100.0 s42 val=0.6846 test=0.7128
+[g2] yeast mlp d=3.0 s42 val=0.6664 test=0.6786
+[g2] yeast mlp d=10.0 s42 val=0.6519 test=0.6545
+[g2] yeast mlp d=30.0 s42 val=0.6446 test=0.6501
+[g2] yeast kan l=3.0 s1337 val=0.6854 test=0.6994
+[g2] yeast kan l=10.0 s1337 val=0.6877 test=0.7016
+[g2] yeast kan l=30.0 s1337 val=0.6883 test=0.7006
+[g2] yeast kan l=100.0 s1337 val=0.6874 test=0.6965
+[g2] yeast mlp d=3.0 s1337 val=0.6767 test=0.6803
+[g2] yeast mlp d=10.0 s1337 val=0.6652 test=0.6457
+[g2] yeast mlp d=30.0 s1337 val=0.6601 test=0.6381
+[g2] yeast kan l=3.0 s2024 val=0.6859 test=0.6992
+[g2] yeast kan l=10.0 s2024 val=0.6883 test=0.6976
+[g2] yeast kan l=30.0 s2024 val=0.6870 test=0.7029
+[g2] yeast kan l=100.0 s2024 val=0.6874 test=0.7043
+[g2] yeast mlp d=3.0 s2024 val=0.6752 test=0.6833
+[g2] yeast mlp d=10.0 s2024 val=0.6668 test=0.6520
+[g2] yeast mlp d=30.0 s2024 val=0.6530 test=0.6399
+[g2] yeast kan l=3.0 s7 val=0.6878 test=0.7040
+[g2] yeast kan l=10.0 s7 val=0.6882 test=0.7085
+[g2] yeast kan l=30.0 s7 val=0.6877 test=0.7101
+[g2] yeast kan l=100.0 s7 val=0.6884 test=0.7100
+[g2] yeast mlp d=3.0 s7 val=0.6761 test=0.6856
+[g2] yeast mlp d=10.0 s7 val=0.6556 test=0.6494
+[g2] yeast mlp d=30.0 s7 val=0.6588 test=0.6388
+[g2] yeast kan l=3.0 s9001 val=0.6817 test=0.7023
+[g2] yeast kan l=10.0 s9001 val=0.6887 test=0.7045
+[g2] yeast kan l=30.0 s9001 val=0.6921 test=0.7059
+[g2] yeast kan l=100.0 s9001 val=0.6948 test=0.7093
+[g2] yeast mlp d=3.0 s9001 val=0.6938 test=0.6820
+[g2] yeast mlp d=10.0 s9001 val=0.6607 test=0.6530
+[g2] yeast mlp d=30.0 s9001 val=0.6547 test=0.6537
+[g2] scene kan l=3.0 s42 val=0.9367 test=0.9445
+[g2] scene kan l=10.0 s42 val=0.9374 test=0.9450
+[g2] scene kan l=30.0 s42 val=0.9383 test=0.9445
+[g2] scene kan l=100.0 s42 val=0.9382 test=0.9432
+[g2] scene mlp d=3.0 s42 val=0.9387 test=0.9383
+[g2] scene mlp d=10.0 s42 val=0.9286 test=0.9353
+[g2] scene mlp d=30.0 s42 val=0.9185 test=0.9209
+[g2] scene kan l=3.0 s1337 val=0.9395 test=0.9397
+[g2] scene kan l=10.0 s1337 val=0.9411 test=0.9406
+[g2] scene kan l=30.0 s1337 val=0.9410 test=0.9408
+[g2] scene kan l=100.0 s1337 val=0.9393 test=0.9395
+[g2] scene mlp d=3.0 s1337 val=0.9366 test=0.9390
+[g2] scene mlp d=10.0 s1337 val=0.9271 test=0.9345
+[g2] scene mlp d=30.0 s1337 val=0.9139 test=0.9173
+[g2] scene kan l=3.0 s2024 val=0.9366 test=0.9415
+[g2] scene kan l=10.0 s2024 val=0.9386 test=0.9416
+[g2] scene kan l=30.0 s2024 val=0.9399 test=0.9411
+[g2] scene kan l=100.0 s2024 val=0.9401 test=0.9399
+[g2] scene mlp d=3.0 s2024 val=0.9366 test=0.9365
+[g2] scene mlp d=10.0 s2024 val=0.9278 test=0.9350
+[g2] scene mlp d=30.0 s2024 val=0.9175 test=0.9196
+[g2] scene kan l=3.0 s7 val=0.9362 test=0.9416
+[g2] scene kan l=10.0 s7 val=0.9372 test=0.9414
+[g2] scene kan l=30.0 s7 val=0.9381 test=0.9410
+[g2] scene kan l=100.0 s7 val=0.9394 test=0.9404
+[g2] scene mlp d=3.0 s7 val=0.9341 test=0.9357
+[g2] scene mlp d=10.0 s7 val=0.9252 test=0.9363
+[g2] scene mlp d=30.0 s7 val=0.9202 test=0.9229
+[g2] scene kan l=3.0 s9001 val=0.9421 test=0.9383
+[g2] scene kan l=10.0 s9001 val=0.9426 test=0.9380
+[g2] scene kan l=30.0 s9001 val=0.9418 test=0.9375
+[g2] scene kan l=100.0 s9001 val=0.9400 test=0.9374
+[g2] scene mlp d=3.0 s9001 val=0.9343 test=0.9364
+[g2] scene mlp d=10.0 s9001 val=0.9275 test=0.9335
+[g2] scene mlp d=30.0 s9001 val=0.9158 test=0.9194
+[g2] emotions kan l=3.0 s42 val=0.8220 test=0.8466
+[g2] emotions kan l=10.0 s42 val=0.8230 test=0.8467
+[g2] emotions kan l=30.0 s42 val=0.8259 test=0.8438
+[g2] emotions kan l=100.0 s42 val=0.8264 test=0.8315
+[g2] emotions mlp d=3.0 s42 val=0.8188 test=0.8215
+[g2] emotions mlp d=10.0 s42 val=0.8140 test=0.8124
+[g2] emotions mlp d=30.0 s42 val=0.7964 test=0.8063
+[g2] emotions kan l=3.0 s1337 val=0.8145 test=0.8377
+[g2] emotions kan l=10.0 s1337 val=0.8161 test=0.8368
+[g2] emotions kan l=30.0 s1337 val=0.8153 test=0.8327
+[g2] emotions kan l=100.0 s1337 val=0.8146 test=0.8281
+[g2] emotions mlp d=3.0 s1337 val=0.8298 test=0.8233
+[g2] emotions mlp d=10.0 s1337 val=0.8137 test=0.8139
+[g2] emotions mlp d=30.0 s1337 val=0.8118 test=0.8066
+[g2] emotions kan l=3.0 s2024 val=0.8128 test=0.8330
+[g2] emotions kan l=10.0 s2024 val=0.8175 test=0.8328
+[g2] emotions kan l=30.0 s2024 val=0.8209 test=0.8277
+[g2] emotions kan l=100.0 s2024 val=0.8227 test=0.8248
+[g2] emotions mlp d=3.0 s2024 val=0.8284 test=0.8134
+[g2] emotions mlp d=10.0 s2024 val=0.8059 test=0.8095
+[g2] emotions mlp d=30.0 s2024 val=0.7956 test=0.8016
+[g2] emotions kan l=3.0 s7 val=0.8131 test=0.8234
+[g2] emotions kan l=10.0 s7 val=0.8131 test=0.8285
+[g2] emotions kan l=30.0 s7 val=0.8100 test=0.8278
+[g2] emotions kan l=100.0 s7 val=0.8108 test=0.8263
+[g2] emotions mlp d=3.0 s7 val=0.8249 test=0.8217
+[g2] emotions mlp d=10.0 s7 val=0.8163 test=0.8189
+[g2] emotions mlp d=30.0 s7 val=0.7844 test=0.8108
+[g2] emotions kan l=3.0 s9001 val=0.8265 test=0.8470
+[g2] emotions kan l=10.0 s9001 val=0.8267 test=0.8426
+[g2] emotions kan l=30.0 s9001 val=0.8277 test=0.8391
+[g2] emotions kan l=100.0 s9001 val=0.8313 test=0.8378
+[g2] emotions mlp d=3.0 s9001 val=0.8210 test=0.8180
+[g2] emotions mlp d=10.0 s9001 val=0.8183 test=0.8159
+[g2] emotions mlp d=30.0 s9001 val=0.8032 test=0.8092
+[g2] bibtex kan l=3.0 s42 val=0.9058 test=0.9019
+[g2] bibtex kan l=10.0 s42 val=0.9067 test=0.9013
+[g2] bibtex kan l=30.0 s42 val=0.9017 test=0.9028
+[g2] bibtex kan l=100.0 s42 val=0.9087 test=0.9088
+[g2] bibtex mlp d=3.0 s42 val=0.8963 test=0.8909
+[g2] bibtex mlp d=10.0 s42 val=0.8770 test=0.8748
+[g2] bibtex mlp d=30.0 s42 val=0.8643 test=0.8646
+[g2] bibtex kan l=3.0 s1337 val=0.9038 test=0.9030
+[g2] bibtex kan l=10.0 s1337 val=0.9089 test=0.9062
+[g2] bibtex kan l=30.0 s1337 val=0.9058 test=0.9060
+[g2] bibtex kan l=100.0 s1337 val=0.9125 test=0.9070
+[g2] bibtex mlp d=3.0 s1337 val=0.8912 test=0.8869
+[g2] bibtex mlp d=10.0 s1337 val=0.8456 test=0.8436
+[g2] bibtex mlp d=30.0 s1337 val=0.8498 test=0.8423
+[g2] bibtex kan l=3.0 s2024 val=0.9083 test=0.9059
+[g2] bibtex kan l=10.0 s2024 val=0.9059 test=0.9021
+[g2] bibtex kan l=30.0 s2024 val=0.9068 test=0.9041
+[g2] bibtex kan l=100.0 s2024 val=0.9074 test=0.9040
+[g2] bibtex mlp d=3.0 s2024 val=0.8481 test=0.8497
+[g2] bibtex mlp d=10.0 s2024 val=0.8852 test=0.8840
+[g2] bibtex mlp d=30.0 s2024 val=0.8711 test=0.8702
+[g2] bibtex kan l=3.0 s7 val=0.9091 test=0.9063
+[g2] bibtex kan l=10.0 s7 val=0.9107 test=0.9060
+[g2] bibtex kan l=30.0 s7 val=0.9090 test=0.9049
+[g2] bibtex kan l=100.0 s7 val=0.9057 test=0.9045
+[g2] bibtex mlp d=3.0 s7 val=0.8814 test=0.8864
+[g2] bibtex mlp d=10.0 s7 val=0.8413 test=0.8444
+[g2] bibtex mlp d=30.0 s7 val=0.8158 test=0.8091
+[g2] bibtex kan l=3.0 s9001 val=0.9085 test=0.9039
+[g2] bibtex kan l=10.0 s9001 val=0.9079 test=0.9026
+[g2] bibtex kan l=30.0 s9001 val=0.9092 test=0.9044
+[g2] bibtex kan l=100.0 s9001 val=0.9057 test=0.9072
+[g2] bibtex mlp d=3.0 s9001 val=0.8924 test=0.8927
+[g2] bibtex mlp d=10.0 s9001 val=0.8819 test=0.8782
+[g2] bibtex mlp d=30.0 s9001 val=0.8426 test=0.8351
+[g2] mediamill kan l=3.0 s42 val=0.8136 test=0.7942
+[g2] mediamill kan l=10.0 s42 val=0.8137 test=0.7962
+[g2] mediamill kan l=30.0 s42 val=0.8169 test=0.8015
+[g2] mediamill kan l=100.0 s42 val=0.8197 test=0.8007
+[g2] mediamill mlp d=3.0 s42 val=0.7642 test=0.7478
+[g2] mediamill mlp d=10.0 s42 val=0.7505 test=0.7404
+[g2] mediamill mlp d=30.0 s42 val=0.7405 test=0.7357
+[g2] mediamill kan l=3.0 s1337 val=0.8149 test=0.7975
+[g2] mediamill kan l=10.0 s1337 val=0.8212 test=0.8004
+[g2] mediamill kan l=30.0 s1337 val=0.8200 test=0.7993
+[g2] mediamill kan l=100.0 s1337 val=0.8145 test=0.7987
+[g2] mediamill mlp d=3.0 s1337 val=0.7483 test=0.7349
+[g2] mediamill mlp d=10.0 s1337 val=0.7591 test=0.7412
+[g2] mediamill mlp d=30.0 s1337 val=0.7376 test=0.7319
+[g2] mediamill kan l=3.0 s2024 val=0.8133 test=0.7979
+[g2] mediamill kan l=10.0 s2024 val=0.8176 test=0.8083
+[g2] mediamill kan l=30.0 s2024 val=0.8185 test=0.8089
+[g2] mediamill kan l=100.0 s2024 val=0.8166 test=0.8014
+[g2] mediamill mlp d=3.0 s2024 val=0.7665 test=0.7611
+[g2] mediamill mlp d=10.0 s2024 val=0.7509 test=0.7339
+[g2] mediamill mlp d=30.0 s2024 val=0.7414 test=0.7369
+[g2] mediamill kan l=3.0 s7 val=0.8160 test=0.7926
+[g2] mediamill kan l=10.0 s7 val=0.8195 test=0.7959
+[g2] mediamill kan l=30.0 s7 val=0.8211 test=0.8046
+[g2] mediamill kan l=100.0 s7 val=0.8202 test=0.8045
+[g2] mediamill mlp d=3.0 s7 val=0.7707 test=0.7612
+[g2] mediamill mlp d=10.0 s7 val=0.7534 test=0.7256
+[g2] mediamill mlp d=30.0 s7 val=0.7453 test=0.7384
+[g2] mediamill kan l=3.0 s9001 val=0.8116 test=0.8003
+[g2] mediamill kan l=10.0 s9001 val=0.8169 test=0.8052
+[g2] mediamill kan l=30.0 s9001 val=0.8197 test=0.8076
+[g2] mediamill kan l=100.0 s9001 val=0.8157 test=0.8068
+[g2] mediamill mlp d=3.0 s9001 val=0.7450 test=0.7326
+[g2] mediamill mlp d=10.0 s9001 val=0.7573 test=0.7440
+[g2] mediamill mlp d=30.0 s9001 val=0.7353 test=0.7251
+wrote A:\UNI\CSE400\New folder\runs\g2_range\g2.csv — join with sweep_h2/h2.csv and sweep_h3/h3.csv for selection
+=== G2 done ===

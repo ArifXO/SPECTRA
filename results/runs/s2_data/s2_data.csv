@@ -1,0 +1,6 @@
+dataset,status,rows,D,L,cardinality,zero_label_rows,median_distinct_vals,frac_binary_feats,min_label_rate
+CAL500,FAIL: KeyError: 'data',,,,,,,,
+birds,OK,645,260,19,1.014,294,559,0.004,0.0093
+image,OK,2000,135,5,1.236,0,704,0.0,0.2045
+enron,OK,1702,1001,53,3.378,0,2,1.0,0.00059
+delicious,FAIL: HTTPError: 404 Client Error: Not Found for url: https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/multilabel/delicious/train.svm.bz2,,,,,,,,

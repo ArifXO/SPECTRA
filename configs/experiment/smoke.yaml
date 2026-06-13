@@ -1,0 +1,11 @@
+# @package _global_
+# Smoke: pipeline executes. <=10 steps, B=4. Tag smoke_*. NEVER evidence.
+experiment:
+  name: smoke
+  tag: smoke
+  datasets: [yeast]
+run:
+  seeds: [42]
+  epochs: 1
+  max_steps: 10
+  batch_size: 4

@@ -1,0 +1,5 @@
+type: mlp
+n_layers: 1
+out_dim: 64
+hidden_dim: null        # solved with the encoder for R1 parity
+use_layer_norm: true

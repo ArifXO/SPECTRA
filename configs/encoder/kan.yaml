@@ -1,0 +1,7 @@
+type: kan
+n_layers: 2
+hidden_dim: 128
+grid_size: 5            # G
+spline_order: 3         # k (cubic)
+grid_range: [-2.0, 2.0]
+use_layer_norm: true    # parameter-free LN between KAN layers (pitfall 3)

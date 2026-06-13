@@ -1,0 +1,10 @@
+# @package _global_
+# SPEC H0 (DECISIVE, 3 seeds): KAN+LN vs MLP+LN NT-Xent, all 5 datasets, 25 ep, GPU.
+experiment:
+  name: spec_h0
+  tag: spec
+  datasets: [yeast, scene, emotions, mediamill, bibtex]
+run:
+  seeds: [42, 1337, 2024]
+  epochs: 25
+  batch_size: 256

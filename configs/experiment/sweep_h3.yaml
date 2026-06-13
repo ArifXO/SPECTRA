@@ -1,0 +1,11 @@
+# @package _global_
+# Moat control: M0 + M+WD with EXTRA weight decay, same grid + selection rule as lambda_c.
+experiment:
+  name: sweep_h3
+  tag: full
+  datasets: [yeast, scene, emotions, mediamill, bibtex]
+  delta_wd_grid: [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0]
+run:
+  seeds: [42, 1337, 2024, 7, 9001]
+  epochs: 100
+  batch_size: 256

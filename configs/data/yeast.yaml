@@ -1,0 +1,5 @@
+name: yeast
+source: libsvm          # NTU CSIE multi-label collection; train+test pair, concatenated
+test_frac: 0.2
+val_frac: 0.2           # fraction of the post-test remainder, rescaled in split.py
+split_seed: 42           # seeds both stratification passes (see split.py D1.4)

@@ -1,0 +1,32 @@
+[s4] enron mlp s42 s0 auroc=0.6467 align=0.3778 rank=177.9
+[s4] enron mlp s42 s1 auroc=0.6946 align=0.2208 rank=64.2
+[s4] enron mlp s1337 s0 auroc=0.6372 align=0.3749 rank=183.7
+[s4] enron mlp s1337 s1 auroc=0.6548 align=0.2252 rank=65.4
+[s4] enron bemlp s42 s0 auroc=0.6735 align=0.0057 rank=15.6
+[s4] enron bemlp s42 s1 auroc=0.6739 align=0.0545 rank=26.1
+[s4] enron bemlp s1337 s0 auroc=0.6571 align=0.0064 rank=13.8
+[s4] enron bemlp s1337 s1 auroc=0.6872 align=0.0380 rank=22.8
+[s4] enron kan s42 s0 auroc=0.6871 align=0.0407 rank=33.3
+[s4] enron kan s42 s1 auroc=0.7102 align=0.0457 rank=53.4
+[s4] enron kan s1337 s0 auroc=0.6778 align=0.0403 rank=29.8
+[s4] enron kan s1337 s1 auroc=0.6960 align=0.0447 rank=51.9
+[s4] mediamill mlp s42 s0 auroc=0.7808 align=0.2376 rank=24.2
+[s4] mediamill mlp s42 s1 auroc=0.7637 align=0.1277 rank=22.8
+[s4] mediamill mlp s1337 s0 auroc=0.7792 align=0.2361 rank=24.0
+[s4] mediamill mlp s1337 s1 auroc=0.7617 align=0.1324 rank=23.4
+[s4] mediamill bemlp s42 s0 auroc=0.8084 align=0.1489 rank=63.8
+[s4] mediamill bemlp s42 s1 auroc=0.7676 align=0.1073 rank=42.7
+[s4] mediamill bemlp s1337 s0 auroc=0.8044 align=0.1525 rank=64.5
+[s4] mediamill bemlp s1337 s1 auroc=0.7639 align=0.1110 rank=42.5
+[s4] mediamill kan s42 s0 auroc=0.7957 align=0.1176 rank=41.4
+[s4] mediamill kan s42 s1 auroc=0.7799 align=0.0571 rank=41.3
+[s4] mediamill kan s1337 s0 auroc=0.7882 align=0.1205 rank=41.1
+[s4] mediamill kan s1337 s1 auroc=0.7747 align=0.0588 rank=41.1
+wrote A:\UNI\CSE400\New folder\runs\s4_dissect\s4.csv
+[f4] lam_u=0.1 s42 val=0.7960 test=0.7794 unif=-2.675
+[f4] lam_u=0.1 s1337 val=0.7921 test=0.7754 unif=-2.697
+[f4] lam_u=0.3 s42 val=0.8027 test=0.7873 unif=-2.808
+[f4] lam_u=0.3 s1337 val=0.8003 test=0.7847 unif=-2.819
+[f4] lam_u=1.0 s42 val=0.8083 test=0.7847 unif=-3.018
+[f4] lam_u=1.0 s1337 val=0.7999 test=0.7950 unif=-3.042
+wrote A:\UNI\CSE400\New folder\runs\f4_unif\f4.csv

@@ -1,0 +1,11 @@
+# @package _global_
+# H5a: K+CF at the per-dataset (lambda_c*, lambda_f*) already selected in Stages 6/8
+# (no new selection — reuse, cite source verdicts in the runner).
+experiment:
+  name: sweep_h5
+  tag: full
+  datasets: [yeast, scene, emotions, mediamill, bibtex]
+run:
+  seeds: [42, 1337, 2024, 7, 9001]
+  epochs: 100
+  batch_size: 256

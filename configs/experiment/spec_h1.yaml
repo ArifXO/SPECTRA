@@ -1,0 +1,11 @@
+# @package _global_
+# SPEC H1 (DECISIVE): yeast, seed 42 — nt_xent vs scone(lambda=0) probe match to 1e-6,
+# then one lambda_c=1e-2 run (L_curv decreases, loss finite).
+experiment:
+  name: spec_h1
+  tag: spec
+  datasets: [yeast]
+run:
+  seeds: [42]
+  epochs: 25
+  batch_size: 256

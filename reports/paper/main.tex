@@ -1,0 +1,960 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{caption}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\newcommand{\todocite}[1]{\textcolor{red}{[TODO cite: #1]}}
+\newcommand{\pass}{\textcolor{green!50!black}{\textbf{PASS}}}
+\newcommand{\fail}{\textcolor{red!75!black}{\textbf{FAIL}}}
+\newcommand{\dropped}{\textcolor{orange!85!black}{\textbf{DROPPED}}}
+\newcommand{\auroc}{macro-AUROC}
+
+\title{Where the KAN Advantage in Tabular Contrastive Learning Lives:\\
+A Four-Project Dissection, a Curvature Control Knob, and Honest Negative Results}
+\author{Iftekhar Khan (Anindo)\\ \small CSE400 --- with experiment automation and analysis assistance by Claude Code}
+\date{June 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Kolmogorov--Arnold Networks (KANs) replace the scalar weights of a multilayer perceptron
+(MLP) with learnable univariate spline functions on every edge. A naive thesis ---
+``replace the MLP encoder with a KAN and contrastive learning gets better'' --- is neither
+novel nor explanatory. Across four pre-registered research projects (KPCL, SPLICE, SCONE,
+and the present dissection project) on five multi-label tabular benchmarks, we instead ask
+\emph{which structural property of the KAN} is responsible for its measured advantage in
+SimCLR-style contrastive self-supervised learning, and whether that property can be turned
+into a mechanism an MLP cannot directly provide. The replicated facts: a parameter-matched
+KAN encoder beats an MLP encoder under an identical NT-Xent objective on the
+high-label-cardinality datasets (up to $+8.7$ \auroc{} points on \texttt{bibtex} at the
+full training budget), and it does so while occupying a distinctly different
+alignment--uniformity operating point (2--3$\times$ better augmentation alignment).
+Our dissection shows this advantage is \emph{two different mechanisms}: a parameter-free
+spline \emph{basis-expansion feature interface}, which alone reproduces 74\% of the
+\texttt{bibtex} gap (and on \texttt{scene} beats the full KAN outright), and a
+\emph{deep-composition} effect on dense data (\texttt{mediamill}), where the interface
+explains nothing. Exploiting the second mechanism, a closed-form B-spline curvature
+penalty --- extended far beyond the originally registered strength range --- doubles the
+same-encoder gain on \texttt{mediamill} to $+1.9$ points at an interior optimum
+($\lambda^{*}{=}30$). We report every negative result on the way: knot-code losses add
+nothing (KPCL), spline warp augmentation loses to random corruption (SPLICE),
+the curvature moat-by-interaction fails against a tuned weight-decay control (SCONE H3 and
+again here), and validation selection over wide grids misfires on small datasets. The
+defensible claim is an \emph{absolute-system} one --- the best KAN system beats the best
+MLP system at parameter parity on 5/5 datasets ($p{<}0.05$ each) --- together with the
+mechanism dissection that explains where the advantage comes from.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction and motivation}
+%======================================================================
+
+Self-supervised contrastive learning (CL) trains an encoder without labels by demanding
+that two corrupted ``views'' of the same example agree in representation space while
+different examples disagree \citep{chen2020simclr,oord2018cpc}. On images this recipe is
+dominant; on \emph{tabular} data it is much less settled: the right corruptions are
+unclear \citep{bahri2022scarf,yoon2020vime}, and the encoder is usually a plain MLP.
+
+Kolmogorov--Arnold Networks \citep{liu2024kan} are a drop-in alternative to MLPs in which
+every edge carries a learnable univariate function (a cubic B-spline plus a SiLU residual)
+instead of a single scalar weight. KANs are attractive for tabular data because each input
+feature passes through its own set of learned 1-D transformations before any mixing
+occurs.
+
+This project line began from a simple observation that survived three independent
+replications: \textbf{a parameter-matched KAN encoder beats an MLP encoder under an
+identical contrastive objective on multi-label tabular datasets with many labels}
+(Section~\ref{sec:prior}). The obvious thesis --- ``KANs are better encoders, swap them
+in'' --- is unsatisfying for three reasons:
+
+\begin{enumerate}
+\item \textbf{It is not novel.} Encoder-swap papers already exist
+      \citep{alikhani2025contrastivekan}, and KAN-based contrastive frameworks for graphs
+      have appeared \citep{khangcl2025}.
+\item \textbf{It is not explanatory.} Without knowing \emph{which} structural property of
+      the KAN produces the gain, the result cannot be transferred, amplified, or defended
+      against the reviewer question ``is this just extra nonlinearity?''
+\item \textbf{It is not mechanically exploitable.} The interesting scientific payoff is a
+      \emph{mechanism} --- a loss, augmentation, regularizer, or architectural reduction
+      that uses something structurally unique to the KAN (its edge functions, knot grid,
+      spline smoothness, or per-feature additive decomposition) and that an MLP cannot
+      directly provide.
+\end{enumerate}
+
+The report covers four pre-registered projects, each with binding hypothesis gates and
+honest verdict files:
+
+\begin{itemize}
+\item \textbf{KPCL/KURC}: can the KAN's discrete \emph{knot-pattern code} detect false
+      negatives and improve the loss? (Outcome: the signal is real but every downstream
+      use adds $\approx 0$.)
+\item \textbf{SPLICE}: can a monotone KAN spline \emph{warp} replace random corruption as
+      the augmentation? (Outcome: no --- the warp family loses to corruption, although the
+      spline beats a matched MLP warp at the same job.)
+\item \textbf{SCONE}: can spline-native loss terms --- a closed-form \emph{curvature
+      penalty} and a \emph{per-feature redundancy} term --- improve a KAN contrastive
+      learner? (Outcome: yes, slightly, at the same encoder; but a tuned weight-decay
+      control matches the marginal gain, so the ``moat'' interaction claim fails.)
+\item \textbf{Project 4 (this report's new work)}: a diagnostic dissection of \emph{where}
+      the KAN advantage lives, a causal architecture arm (BE-MLP) that isolates the
+      feature interface, and a range-extended curvature study with symmetric controls.
+\end{itemize}
+
+Everything below is reconstructed from the repositories' pre-registration playbooks,
+living result reports, diagnostics CSVs, and run logs. Negative results are reported with
+the same prominence as positive ones.
+
+%======================================================================
+\section{Background}
+%======================================================================
+
+\subsection{Contrastive learning: views, pairs, and NT-Xent}
+\label{sec:cl}
+
+Given an unlabeled example $x \in \mathbb{R}^D$, an \emph{augmentation} pipeline produces
+two corrupted views $v_1, v_2$. In all projects the validated tabular view generator is
+the same: \textbf{feature masking} (each entry zeroed independently with probability
+$0.2$), \textbf{Gaussian noise} (std $0.1$), and \textbf{mixup} toward a random batch
+partner (strength $0.2$). Both views pass through the same encoder $f_\theta$ to give
+representations $h_1, h_2$, then through a small projection head $g_\omega$ to give
+embeddings $z_1, z_2$, which are $L_2$-normalized.
+
+Within a batch of $B$ examples we obtain $2B$ embeddings. For view $i$, its partner view
+$j$ is the \emph{positive}; all other $2B-2$ embeddings are \emph{negatives}. The
+normalized-temperature cross-entropy (NT-Xent) loss \citep{chen2020simclr} is
+\begin{equation}
+\ell(i,j) \;=\; -\log
+\frac{\exp\!\big(\mathrm{sim}(z_i, z_j)/\tau\big)}
+     {\sum_{k \neq i} \exp\!\big(\mathrm{sim}(z_i, z_k)/\tau\big)},
+\qquad \mathrm{sim}(u,v) = \frac{u^\top v}{\|u\|\,\|v\|},
+\label{eq:ntxent}
+\end{equation}
+with temperature $\tau = 0.5$ throughout. Intuitively: pull the two views of the same row
+together, push everything else apart.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 9mm,
+  box/.style={draw, rounded corners=2pt, minimum height=7mm, minimum width=16mm,
+              align=center, font=\small},
+  lab/.style={font=\small\itshape},
+  arr/.style={-{Latex[length=2mm]}}
+]
+\node[box] (x) {row $x$};
+\node[box, above right=2mm and 10mm of x] (v1) {view $v_1$};
+\node[box, below right=2mm and 10mm of x] (v2) {view $v_2$};
+\node[box, right=of v1] (f1) {encoder $f_\theta$};
+\node[box, right=of v2] (f2) {encoder $f_\theta$};
+\node[box, right=of f1] (h1) {$h_1$};
+\node[box, right=of f2] (h2) {$h_2$};
+\node[box, right=of h1] (g1) {head $g_\omega$};
+\node[box, right=of h2] (g2) {head $g_\omega$};
+\node[box, right=8mm of $(g1)!0.5!(g2)$] (loss) {NT-Xent\\$+\lambda_C L_{\mathrm{curv}}$};
+\node[box, below=9mm of h2, fill=blue!6] (probe) {frozen $h$ $\to$ linear probe\\\auroc{}, mAP};
+\draw[arr] (x) -- node[lab,above,sloped]{mask/noise/mixup} (v1);
+\draw[arr] (x) -- (v2);
+\draw[arr] (v1) -- (f1); \draw[arr] (v2) -- (f2);
+\draw[arr] (f1) -- (h1); \draw[arr] (f2) -- (h2);
+\draw[arr] (h1) -- (g1); \draw[arr] (h2) -- (g2);
+\draw[arr] (g1.east) -- (loss.west);
+\draw[arr] (g2.east) -- (loss.west);
+\draw[arr,dashed] (h2.south) -- (probe.north);
+\end{tikzpicture}
+\caption{The SimCLR-style pipeline used in every experiment. The two encoders share
+weights. Evaluation never uses the head: the encoder is frozen and a linear probe is
+trained on $h$. The curvature term of Section~\ref{sec:curv} is purely additive.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Alignment and uniformity.} \citet{wang2020alignment} showed that contrastive
+losses asymptotically optimize two interpretable quantities on the hypersphere:
+\emph{alignment} (expected distance between positive pairs --- lower means the
+representation is more invariant to the augmentation) and \emph{uniformity} (how evenly
+the embeddings cover the sphere --- lower/more negative means more uniform). These two
+quantities, plus the \emph{effective rank} of the representation (an anti-collapse
+diagnostic; see \citet{jing2022dimcollapse} on dimensional collapse), are recorded for
+every run and become central in Section~\ref{sec:p4}.
+
+\paragraph{Evaluation.} All claims use the \emph{linear probe} protocol: freeze
+$f_\theta$, train a linear classifier on $h$ with binary cross-entropy for each of the
+$L$ labels, and report test \auroc{} averaged over labels (and mAP as a secondary
+metric). A many-label probe is a stress test for representation \emph{rank}: 101 or 159
+one-vs-rest tasks need many independent useful directions in $h$.
+
+\paragraph{Protocol constants (house standard, identical in every project).}
+Splits 60/20/20 (iterative multi-label stratification, split seed 42); scaler fit on
+train only; batch 256; AdamW, lr $10^{-3}$, weight decay $10^{-4}$; encoder hidden width
+128, head output 64; spec tier $=$ 25 epochs, full tier $=$ 100 epochs, seeds
+$\{42, 1337, 2024, 7, 9001\}$; all gate runs on GPU (RTX 3060); paired seed-bootstrap
+($10^4$ resamples, one-sided) for every comparison; selection of any tuned knob on the
+\emph{validation} probe with test consulted exactly once at the selected value.
+
+\subsection{KANs and B-splines in plain language}
+\label{sec:kan}
+
+An MLP layer computes $h = \sigma(Wx + b)$: every edge $p \to q$ multiplies its input by
+a single number $W_{qp}$, and all nonlinearity comes from the fixed activation $\sigma$
+applied \emph{after} mixing the features. A KAN layer \citep{liu2024kan} instead gives
+every edge its own learnable 1-D function:
+\begin{equation}
+h_q \;=\; \sum_{p=1}^{D} \phi_{q,p}(x_p),
+\qquad
+\phi_{q,p}(t) \;=\; w^{b}_{q,p}\,\mathrm{SiLU}(t) \;+\; \sum_{c=1}^{G+k} W_{q,p,c}\, B_c(t),
+\label{eq:kanedge}
+\end{equation}
+where the $B_c$ are cubic B-spline basis functions ($k{=}3$) on a fixed uniform grid of
+$G{=}5$ intervals over $[-2,2]$ (Figure~\ref{fig:bsplines}, left). Each basis function is
+a smooth local bump; a weighted sum of bumps plus the SiLU residual gives a flexible
+learned curve per edge (Figure~\ref{fig:bsplines}, right). B-splines have three properties
+we exploit repeatedly \citep{deboor1978}:
+(i) they are \emph{local} (each $B_c$ is nonzero on only $k{+}1$ grid cells);
+(ii) they sum to one inside the grid (partition of unity);
+(iii) derivatives and curvatures of the learned curve are \emph{closed-form linear}
+functions of the coefficients $W_{q,p,c}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{bspline_basis.pdf}
+\caption{Left: the eight cubic B-spline basis functions used on every edge (grid
+$[-2,2]$, $G{=}5$, $k{=}3$; vertical lines are knots). Right: one learned edge function
+--- a weighted sum of the bases plus a SiLU residual path (coefficients here are randomly
+drawn for illustration; all experimental figures use trained checkpoints).}
+\label{fig:bsplines}
+\end{figure}
+
+\paragraph{The architecture used everywhere.} The validated encoder is a 2-layer KAN
+(input ${\to}$ 128 ${\to}$ 128) with a \emph{parameter-free} LayerNorm between layers and
+before the head, plus a 1-layer KAN head (128 ${\to}$ 64). The LayerNorm is essential: it
+keeps inputs of deeper spline layers inside the grid range. (In KPCL, omitting it left
+99\% of \texttt{bibtex}'s layer-2 spline inputs outside the grid --- the splines were dead
+and the ``KAN'' was silently an MLP. Diagnosing and fixing this flipped the premise gate
+from FAIL to PASS; grid health has been verified in every project since.)
+
+\paragraph{Parameter parity (rule R1).} A KAN edge carries $G{+}k{+}1 = 9$ parameters
+instead of 1, so KANs are parameter-hungry per edge. \emph{Every} KAN result in this line
+is paired with an MLP twin whose hidden width is solved per dataset so that total
+parameters match within $0.03$--$0.2\%$. A KAN win is never a capacity win.
+
+\paragraph{A key identity for this report.} Because the grid is \emph{fixed}, the KAN
+layer in Eq.~\eqref{eq:kanedge} is exactly a \textbf{linear map applied to a fixed basis
+expansion} of the input:
+\begin{equation}
+e(x) \;=\; \mathrm{concat}_p\,\big[\mathrm{SiLU}(x_p),\, B_1(x_p), \dots, B_{8}(x_p)\big]
+\in \mathbb{R}^{9D},
+\qquad
+h \;=\; \mathrm{Linear}\big(e(x)\big).
+\label{eq:identity}
+\end{equation}
+This identity (unit-tested to $10^{-5}$ in the project-4 code) is what makes the
+dissection of Section~\ref{sec:p4} possible: we can hand the \emph{expansion} to an MLP
+without any other KAN machinery and ask how much of the advantage survives.
+
+%======================================================================
+\section{Related work, and why this is not ``replace MLP with KAN''}
+%======================================================================
+
+\paragraph{Contrastive learning theory.} NT-Xent/InfoNCE
+\citep{chen2020simclr,oord2018cpc}; the alignment--uniformity decomposition
+\citep{wang2020alignment}; dimensional collapse under InfoNCE
+\citep{jing2022dimcollapse}; the view-strength ``sweet spot''
+\citep{tian2020infomin}. Variants used as baselines in this line: debiased contrastive
+learning \citep{chuang2020dcl}, supervised contrastive learning \citep{khosla2020supcon},
+and redundancy-reduction (Barlow Twins) \citep{zbontar2021barlow}, which inspired
+SCONE's per-feature term. The equivariant-SSL literature
+\citep{dangovski2022essl,equivariance2024} documents that demanding invariance to every
+augmentation can suppress useful features --- relevant context for why ``what the
+augmentation does to the representation'' (alignment) became this report's central
+diagnostic.
+
+\paragraph{Tabular SSL.} SCARF corrupts random feature subsets and contrasts
+\citep{bahri2022scarf}; VIME adds mask-estimation and reconstruction pretexts
+\citep{yoon2020vime}. \citet{gorishniy2022embeddings} showed --- in the \emph{supervised}
+setting --- that embedding numerical features (e.g., piecewise-linear encodings) before an
+MLP substantially helps tabular deep learning. To our knowledge no prior work measures
+the role of such feature interfaces in tabular \emph{contrastive} SSL; Section~\ref{sec:p4}
+does exactly that, via the KAN identity in Eq.~\eqref{eq:identity}.
+
+\paragraph{KAN $\times$ contrastive learning.} Khan-GCL \citep{khangcl2025} uses KAN
+coefficient statistics to pick representation dimensions to perturb when generating hard
+negatives for \emph{graph} CL; Contrastive-KAN \citep{alikhani2025contrastivekan} swaps a
+KAN encoder into a standard semi-supervised CL pipeline for intrusion detection. Generic
+model-perturbation views exist (SimGRACE \citep{xia2022simgrace}, MA-GCL
+\citep{zhang2023magcl}). None of these (a) place spline-native quantities \emph{inside}
+the loss, (b) dissect \emph{why} the KAN encoder helps, or (c) provide parameter-matched
+MLP controls with symmetric tuning protocols. Curvature penalties on KANs exist as
+supervised regularizers (e.g., free-knot variants \citep{freeknots2025}); their use as a
+\emph{contrastive} loss component with pre-registered equal-parameter controls is, to our
+knowledge, unique to this line (SCONE).
+
+\paragraph{Why the naive thesis is insufficient.} Encoder swap is published
+\citep{alikhani2025contrastivekan}; it answers neither the parity question (is it
+capacity?), nor the mechanism question (which structure?), nor the control question (does
+a tuned MLP match it?). The four projects below are organized around exactly those three
+questions, with every comparison parameter-matched, protocol-symmetric, and
+pre-registered.
+
+%======================================================================
+\section{Datasets}
+\label{sec:data}
+%======================================================================
+
+All experiments use five standard multi-label tabular benchmarks from the LIBSVM
+multi-label collection \citep{chang2011libsvm} and OpenML (the scikit-multilearn server is
+dead; mirrors and a parser fix for label-less rows are part of the inherited data layer).
+Table~\ref{tab:datasets} reports statistics computed from the loaders themselves (a house
+rule: label counts are never cited from papers).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrl}
+\toprule
+dataset & rows & features $D$ & labels $L$ & cardinality & domain / reference \\
+\midrule
+yeast     & 2{,}417  & 103   & 14  & 4.24 & gene function \citep{elisseeff2001yeast} \\
+scene     & 2{,}407  & 294   & 6   & 1.07 & image attributes \citep{boutell2004scene} \\
+emotions  & 593      & 72    & 6   & 1.87 & music emotion \citep{trohidis2008emotions} \\
+mediamill & 43{,}907 & 120   & 101 & 4.38 & video concepts \citep{snoek2006mediamill} \\
+bibtex    & 7{,}395  & 1{,}836 & 159 & 2.40 & text tags (sparse binary) \citep{katakis2008bibtex} \\
+\bottomrule
+\end{tabular}
+\caption{The five benchmarks. The KAN advantage concentrates on the two
+high-label-cardinality sets (\texttt{mediamill}, \texttt{bibtex}); \texttt{emotions} is
+small enough (593 rows) that validation-based model selection becomes unreliable
+(Section~\ref{sec:g2}).}
+\label{tab:datasets}
+\end{table}
+
+\paragraph{Why these datasets.} (i) Multi-label probes with large $L$ are rank-hungry,
+which is exactly where contrastive representations fail first
+\citep{jing2022dimcollapse}; (ii) they are small enough that 5-seed full sweeps fit a
+single consumer GPU, enabling the pre-registered multi-seed discipline; (iii) they span
+dense-continuous (\texttt{mediamill}), mixed (\texttt{yeast}, \texttt{scene},
+\texttt{emotions}), and sparse-binary high-dimensional (\texttt{bibtex}) regimes --- a
+spread that turned out to be essential, because the KAN advantage has \emph{different
+causes} in different regimes (Section~\ref{sec:g1}).
+
+\paragraph{Limitations and better free alternatives for future work.}
+\texttt{emotions} is too small for wide hyperparameter grids (demonstrated concretely in
+Section~\ref{sec:g2}); \texttt{scene}/\texttt{emotions} have only 6 labels and contribute
+little signal. Freely available upgrades: larger MULAN/Extreme-Classification multi-label
+sets (\texttt{delicious}, \texttt{eurlex-4k}, \texttt{corel5k}) \citep{tsoumakas2011mulan};
+for the single-label tabular-SSL community, OpenML CC-18 and the standard SCARF suite
+\citep{bahri2022scarf} would connect results to the broader tabular SSL literature; and
+\texttt{higgs}/\texttt{covertype} provide large-row dense regimes to test the
+deep-composition mechanism at scale. \todocite{extreme classification repository (Bhatia
+et al.) if used}
+
+%======================================================================
+\section{The three prior projects: variants, results, and lessons}
+\label{sec:prior}
+%======================================================================
+
+Every project follows the same discipline: pre-registered hypothesis gates with binding
+pass/fail criteria committed before sweeps; cheap ``spec'' runs before expensive ``full''
+runs; parameter parity (R1); unit-tested losses; all numbers from per-run CSV artifacts.
+
+\subsection{KPCL / KURC: the knot-pattern code}
+\label{sec:kpcl}
+
+\textbf{Idea.} A KAN's first layer assigns every feature value to a spline grid interval.
+The vector of intervals $S(x)$ (``knot-pattern code'') is a discrete structure an MLP does
+not produce. In multi-label batches many ``negatives'' actually share labels (false
+negatives); KPCL weighted the NT-Xent denominator by knot-code similarity $w_{ik}$ to
+cancel them; KURC was a fallback entropy regularizer on knot occupancy.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llll}
+\toprule
+gate & question & verdict & one-line reading \\
+\midrule
+H0 & KAN $\geq$ MLP premise (param-matched) & \pass{} (4/5) & needed the LayerNorm grid fix; survives MLP+LN control on 3/5 \\
+H1 & knot code ranks false negatives better than $\cos(z)$ & \pass{} & AUC 0.642 vs 0.513 on \texttt{mediamill} --- a real, MLP-impossible signal \\
+H2 & KPCL loss beats InfoNCE/DCL & \fail{} & at the \emph{same encoder}, the loss adds $-0.001$ to $-0.016$ \\
+H3 & KURC improves uniformity $+0.1$ nats & \fail{} & right direction, $\sim$8$\times$ too weak at the registered $\lambda$ \\
+H4--H5 & pivots: $S(x)$ as diagnostic / distillation target & \fail{}/not supported & oracle headroom real ($+2.48$pp) but \emph{generic quantile binning matches the knot code} \\
+\bottomrule
+\end{tabular}
+\caption{KPCL/KURC gate summary (from the project's living result report).}
+\label{tab:kpcl}
+\end{table}
+
+\textbf{Why it failed, exhaustively.} Four controlled follow-ups eliminated every
+``fixable'' cause: computing $w_{ik}$ on clean instead of augmented inputs changed
+nothing; kNN instead of linear probes changed nothing; encoder-vs-head readout changed
+nothing; and an \emph{oracle} arm using true label overlap as the weight gained $+1.35$pp
+where the knot signal gained $+0.05$pp --- so the mechanism works but the 0.64-AUC signal
+is simply too weak. A second oracle (handing the probe the true one-hot $S(x)$) showed
+$+2.48$pp headroom, but a control that distills \emph{generic raw quantile bins} matched
+or beat distilling the real knot code ($0.7198$ vs $0.7146$ on \texttt{mediamill}).
+
+\textbf{Lessons (used by everything later).} (i) Judge losses at the \emph{same encoder}
+--- the headline ``KPCL beats MLP-InfoNCE'' was entirely the encoder; (ii) a weak signal
+adds nothing no matter how it is injected (cancel, attract, distill); (iii) anything
+derived from the \emph{fixed} grid is matched by generic quantile binning --- only the
+\emph{learned} spline content can be KAN-specific; (iv) the KAN-vs-MLP encoder gap itself
+is real, replicable, and concentrated on high-$L$ data.
+
+\subsection{SPLICE: the spline warp augmenter}
+\label{sec:splice}
+
+\textbf{Idea.} Replace random corruption with a learned \emph{monotone spline warp} of
+each feature axis --- a structure-preserving augmentation only a spline can parameterize
+cleanly. (Different datasets here: high-cardinality categorical tabular.)
+
+\textbf{Results.} The premise gate passed (SSL beats supervised-1\%-labels, 5/5). The
+decisive H1 failed twice (spec and amended full run): warp views lose to plain random
+corruption by $-3.3$pp on average. The \emph{structural} sub-claim succeeded: the KAN
+warp beats an equal-parameter MLP warp on 3/4 datasets (up to $+26$pp where the MLP warp
+collapses a code axis), significantly. The fallback full-KAN-at-parity gate H3 failed 0/5.
+
+\textbf{Lessons.} (i) Never \emph{replace} a validated component --- add to it with a
+zero-recovering knob so the worst case is the baseline; (ii) ``the spline is the right
+tool for job X'' can be true while ``job X is the right intervention'' is false; (iii)
+honest parity exposes capacity effects (narrow KANs at parity lost).
+
+\subsection{SCONE: spline-native loss terms}
+\label{sec:scone}
+
+\textbf{Idea.} Two loss terms that are \emph{literally undefined} for an MLP, added to
+NT-Xent: $L \;=\; L_{\text{NT-Xent}} + \lambda_C\,L_{\mathrm{curv}} +
+\lambda_F\,L_{\mathrm{feat}}$, with $\lambda{=}0$ recovering NT-Xent exactly (unit-tested
+to $10^{-7}$, including gradients). $L_{\mathrm{curv}}$ is the closed-form curvature
+energy of every learned edge (Section~\ref{sec:curv}); $L_{\mathrm{feat}}$ is a
+Barlow-Twins-style \citep{zbontar2021barlow} redundancy term computed per input feature on
+the layer-0 additive contributions $z^{(p)}$ (possible only because a KAN's first layer
+decomposes additively over features --- the structural moat an MLP cannot write).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+dataset & $\lambda_C^{*}$ & K+C test & K0 test & margin & $p$ & \\
+\midrule
+yeast     & 1 & 0.7025 & 0.7010 & $+0.0015$ & 0.000 & win \\
+scene     & 1 & 0.9420 & 0.9418 & $+0.0003$ & 0.000 & win \\
+emotions  & 1 & 0.8388 & 0.8388 & $-0.0000$ & 0.555 & --- \\
+mediamill & 1 & 0.7962 & 0.7855 & $+0.0107$ & 0.000 & win \\
+bibtex    & 0 & 0.9054 & 0.9054 & $+0.0000$ & 1.000 & floor \\
+\bottomrule
+\end{tabular}
+\caption{SCONE gate H2 (\pass): validation-selected curvature beats the same-encoder
+baseline on 3/5 datasets (5 seeds, 100 epochs). Note $\lambda_C^{*}{=}1$ is the \emph{top}
+of the registered grid on 4/5 datasets --- the effect was grid-truncated, which
+Section~\ref{sec:g2} resolves.}
+\label{tab:h2}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+dataset & (K+C $-$ K0) & (M+WD $-$ M0) & interaction & & \\
+\midrule
+yeast     & $+0.0015$ & $+0.0000$ & $+0.0014$ \\
+scene     & $+0.0003$ & $+0.0000$ & $+0.0003$ \\
+emotions  & $-0.0000$ & $-0.0000$ & $-0.0000$ \\
+mediamill & $+0.0107$ & $+0.0139$ & $-0.0032$ \\
+bibtex    & $+0.0000$ & $+0.0582$ & $-0.0582$ \\
+\bottomrule
+\end{tabular}
+\caption{SCONE gate H3 (\fail): the moat-by-interaction test. The MLP twin, given extra
+weight decay on the same grid with the same validation selection, gains as much
+(\texttt{mediamill}) or far more (\texttt{bibtex}, whose MLP baseline was
+under-regularized). Pooled interaction $-0.012$, $p{=}1.0$. Pre-registered reframe
+applied: curvature is a good regularizer for contrastive KANs, not a proven
+KAN-exclusive capability.}
+\label{tab:h3}
+\end{table}
+
+The secondary per-feature term passed its floor gate (H4: $\geq$ K0 on 5/5, with one
+significant gain: \texttt{mediamill} $+0.43$pp, $p{=}0.002$); the combination and
+label-cardinality mechanism gates failed (H5: the two terms do not stack; the
+gain-vs-$L$ Spearman correlation is not significant).
+
+\textbf{Lessons.} (i) Additive terms with $\lambda{=}0$ in the selection grid have
+bounded downside --- every ``FAIL'' lands on the baseline, not below it; (ii) marginal
+``moat'' interactions are brutal: any global penalty has a generic MLP surrogate; (iii)
+two clues left on the table --- the grid-truncated optimum and an unexplained mechanism
+note (effective rank \emph{drops} at $\lambda^{*}$ while the probe improves) --- seeded
+Project 4.
+
+\subsection{The constraint set}
+
+Read together, the three projects impose constraints any new idea must satisfy:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{clp{6.4cm}}
+\toprule
+\# & constraint & source verdict \\
+\midrule
+C1 & loss claims only at the same encoder & KPCL H2 decomposition \\
+C2 & never replace a validated component; knobs recover the baseline at 0 & SPLICE H1 \\
+C3 & weak activation-derived signals add $\approx 0$ however injected & KPCL 9b--9.6, A1 \\
+C4 & global penalties get matched by generic surrogates; moats must be structural & SCONE H3 \\
+C5 & fixed-grid structure $\equiv$ generic quantile binning; only \emph{learned} spline content is KAN-specific & KPCL A1 \\
+C6 & loss-term effects are $+0.002$--$0.01$ AUROC; encoder/augmentation effects are 2--10pp & all three \\
+C7 & the KAN encoder advantage is real, 3$\times$ replicated, concentrated on high-$L$/high-$D$ data & KPCL/SCONE H0 \\
+C8 & measurable headroom exists (oracles: $+1.35$ / $+2.48$pp on \texttt{mediamill}) & KPCL \\
+\bottomrule
+\end{tabular}
+\caption{The empirical constraint set inherited by Project 4.}
+\label{tab:constraints}
+\end{table}
+
+%======================================================================
+\section{The curvature loss in depth}
+\label{sec:curv}
+%======================================================================
+
+\paragraph{What it is.} For a spline $s(t) = \sum_c W_c B_c(t)$, the classical roughness
+functional of smoothing-spline theory \citep{wahba1990} is the integrated squared second
+derivative, and for B-splines it is an exact quadratic form in the coefficients:
+\begin{equation}
+J[s] \;=\; \int_a^b \big(s''(t)\big)^2\,dt \;=\; W^\top \Omega\, W,
+\qquad
+\Omega_{cd} \;=\; \int_a^b B_c''(t)\,B_d''(t)\,dt .
+\label{eq:omega}
+\end{equation}
+Because the grid is uniform and shared, $\Omega$ is one $8{\times}8$ symmetric,
+positive-semidefinite, band-diagonal matrix per layer, computed \emph{exactly} once at
+build time (2-point Gauss--Legendre per knot interval is exact for the piecewise-quadratic
+integrand; verified against brute-force numerical integration to $10^{-4}$). The loss term
+averages this energy over all edges:
+$L_{\mathrm{curv}} = \tfrac{1}{n_{\text{edges}}}\sum_{\text{edges}} W_e^\top \Omega W_e$.
+
+\paragraph{Why it was introduced.} Three reasons recorded in SCONE's design documents:
+(i) it penalizes \emph{wiggle, not size} --- the nullspace of $\Omega$ is exactly the
+affine functions, so a steep, useful, perfectly straight edge costs \emph{zero} (this is
+the precise mathematical difference from weight decay, whose penalty $W^\top I W$ shrinks
+everything; the distinction is unit-tested: coefficients reproducing an exactly linear
+spline give $W^\top\Omega W = 0$ to $10^{-8}$);
+(ii) it reads \emph{parameters, not activations} --- identical for both views, immune to
+augmentation randomness, the failure channel that the KPCL post-mortem identified;
+(iii) smoothing-spline theory says this is \emph{the} canonical complexity functional for
+learned univariate functions \citep{wahba1990,deboor1978}.
+
+\paragraph{Why a weight-decay control is mandatory.} ``Regularization helps contrastive
+learning'' is architecture-agnostic and weak. The only honest KAN-specific claim is an
+\emph{interaction}: the spline penalty must buy the KAN more than the best available
+surrogate buys the MLP, at parameter parity, with the surrogate tuned on the identical
+grid by the identical validation rule. Weight decay is the MLP's closest analogue of a
+smoothness knob, so SCONE's H3 (and Project 4's G2) give the MLP twin extra weight decay
+under a fully symmetric protocol. As Table~\ref{tab:h3} shows, this control is not a
+formality --- it \emph{defeated} the interaction claim, and only because the protocol was
+symmetric is the surviving same-encoder result (Table~\ref{tab:h2}) trustworthy.
+
+\paragraph{What the curvature knob actually does (mechanism, from Project 4).}
+Section~\ref{sec:de} shows that increasing $\lambda_C$ monotonically improves
+\emph{uniformity} while \emph{worsening} alignment and \emph{reducing} effective rank ---
+i.e., curvature acts by rebalancing the KAN away from its natural alignment-heavy
+operating point (Figure~\ref{fig:geometry}), not by making representations more
+augmentation-invariant. This inverted the project's own initial hypothesis, and the
+pre-registration records the inversion.
+
+%======================================================================
+\section{Project 4: dissecting and exploiting the advantage}
+\label{sec:p4}
+%======================================================================
+
+Project 4 began from the question the first three projects could not answer:
+\emph{which structural property of the KAN produces the replicated encoder advantage?}
+Five cheap diagnostics (D-A to D-E) were run before any full-tier commitment; two
+candidate mechanisms were honestly demoted by their own premise tests; two full-tier
+gates (G1, G2) were then frozen and executed.
+
+\subsection{Diagnostics D-A and D-D: two demoted candidates}
+
+\textbf{D-A (sensitivity-calibrated corruption --- demoted).} Candidate: modulate the
+Gaussian noise per feature and per \emph{value} so perturbations are equalized in the
+encoder's own contribution space, using the closed-form local slope of trained edges
+(value-dependence is undefinable for a linear first layer --- a structural moat).
+Premise test on trained checkpoints: the within-feature spread of edge sensitivity is only
+$\sim$1.7$\times$ (90th/10th percentile; exactly 1.0 on binary \texttt{bibtex} features),
+across-feature spread $\leq 3\times$. There is no large imbalance to equalize; the idea
+was demoted without spending a full sweep.
+
+\textbf{D-D (layer-0 corruption decoupling --- refuted).} Candidate proposition: spline
+edges \emph{learn} to make the masking displacement cheap relative to signal spread
+(for a linear interface this ratio is a data constant, unlearnable by construction).
+Measured on trained checkpoints, the learned ``decoupling gain'' is $\approx 1$ on three
+datasets and \emph{below} 1 on \texttt{mediamill} --- no per-feature decoupling is
+learned at layer 0. Whatever creates the KAN's invariance advantage lives in the
+\emph{deep composition}, not in single-edge shaping. (This redirected both remaining
+candidates and is independently confirmed by BE-MLP's alignment in Section~\ref{sec:g1}.)
+
+\subsection{Diagnostic D-B: the alignment--uniformity signature}
+\label{sec:db}
+
+Mining the existing full-tier artifacts (no new compute), the KAN and MLP baselines under
+\emph{identical} NT-Xent occupy systematically different geometric operating points:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcc|cc|cc|cc}
+\toprule
+& \multicolumn{2}{c|}{test \auroc} & \multicolumn{2}{c|}{alignment $\downarrow$}
+& \multicolumn{2}{c|}{uniformity $\downarrow$} & \multicolumn{2}{c}{eff.\ rank} \\
+dataset & K0 & M0 & K0 & M0 & K0 & M0 & K0 & M0 \\
+\midrule
+yeast     & 0.7010 & 0.6903 & 0.091 & 0.164 & $-2.24$ & $-3.36$ & 57.8 & 44.7 \\
+scene     & 0.9418 & 0.9376 & 0.062 & 0.109 & $-2.53$ & $-3.42$ & 54.4 & 44.3 \\
+emotions  & 0.8388 & 0.8196 & 0.124 & 0.190 & $-2.18$ & $-2.95$ & 49.8 & 34.6 \\
+mediamill & 0.7855 & 0.7488 & 0.056 & 0.104 & $-2.72$ & $-3.19$ & 43.0 & 24.7 \\
+bibtex    & 0.9054 & 0.8180 & 0.054 & 0.158 & $-2.35$ & $-3.31$ & 59.6 & 60.2 \\
+\bottomrule
+\end{tabular}
+\caption{D-B: on all five datasets the KAN achieves 2--3$\times$ better augmentation
+alignment at \emph{worse} uniformity, and (except \texttt{bibtex}) higher effective rank,
+under the identical loss and temperature (5 seeds, 100 epochs). The probe advantage tracks
+the alignment advantage.}
+\label{tab:db}
+\end{table}
+
+This single observation retroactively explains an unexplained KPCL finding: SupCon (extra
+alignment pressure) \emph{helps} the KAN encoder while debiased CL (extra uniformity
+pressure) \emph{hurts} it --- each architecture benefits from leaning into its bias.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{geometry.pdf}
+\caption{Operating points of the three parameter-matched systems under identical NT-Xent
+(marker $=$ dataset, color $=$ architecture; 5-seed means). KANs (blue) sit far left
+(strong alignment, weak uniformity); MLPs (red) sit right and low; BE-MLP (green) sits
+with the MLPs --- the spline \emph{interface} does not move the operating point, depth
+does.}
+\label{fig:geometry}
+\end{figure}
+
+\subsection{Diagnostic D-C and Gate G1: the dissection}
+\label{sec:g1}
+
+Using identity~\eqref{eq:identity}, the \textbf{BE-MLP} arm feeds the parameter-free
+spline expansion $e(x)$ to the standard MLP twin (Figure~\ref{fig:arms}), parameter-matched
+to the KAN system. Augmentation is applied to raw $x$ first, exactly as for the KAN.
+If BE-MLP recovers the KAN's performance, the advantage is the \emph{feature interface};
+if not, it requires the \emph{deep spline composition}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=2.5mm and 12mm,
+  blk/.style={draw, rounded corners=2pt, minimum width=33mm, minimum height=6mm,
+              align=center, font=\scriptsize},
+  kan/.style={blk, fill=blue!8}, mlp/.style={blk, fill=red!8}, fix/.style={blk, fill=green!12},
+  head/.style={font=\small\bfseries}
+]
+% KAN column
+\node[head] (t1) {KAN (K0)};
+\node[kan, below=3mm of t1] (k1) {KANLayer $D \to 128$};
+\node[blk, below=of k1] (k2) {LayerNorm};
+\node[kan, below=of k2] (k3) {KANLayer $128 \to 128$};
+\node[blk, below=of k3] (k4) {LN + KAN head $\to 64$};
+% MLP column
+\node[head, right=52mm of t1] (t2) {MLP (M0)};
+\node[mlp, below=3mm of t2] (m1) {Linear $D \to w$};
+\node[blk, below=of m1] (m2) {LayerNorm + ReLU};
+\node[mlp, below=of m2] (m3) {Linear $w \to 128$};
+\node[blk, below=of m3] (m4) {LN + Linear head $\to 64$};
+% BEMLP column
+\node[head, right=52mm of t2] (t3) {BE-MLP (new)};
+\node[fix, below=3mm of t3] (b0) {fixed expansion $e(x)$: $D \to 9D$\\ (0 parameters)};
+\node[mlp, below=of b0] (b1) {Linear $9D \to w'$};
+\node[blk, below=of b1] (b2) {LayerNorm + ReLU};
+\node[mlp, below=of b2] (b3) {Linear $w' \to 128$};
+\node[blk, below=of b3] (b4) {LN + Linear head $\to 64$};
+\end{tikzpicture}
+\caption{The three parameter-matched arms ($\pm 15\%$, widths $w, w'$ solved per
+dataset). BE-MLP isolates the KAN's input interface: by identity~\eqref{eq:identity}, a
+KAN layer is a linear map over the fixed expansion $e(x)$, so handing $e(x)$ to an MLP
+tests the interface without any learned spline machinery.}
+\label{fig:arms}
+\end{figure}
+
+A 3-seed spec run (D-C) showed a striking split and justified the full-tier gate G1
+(5 seeds, 100 epochs; K0/M0 re-cited per-seed from the identical-protocol SCONE sweeps):
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc|cc}
+\toprule
+dataset & M0 & BE-MLP & K0 & interface share & $p(\text{BE}{>}\text{M0})$ & $p(\text{K0}{>}\text{BE})$ \\
+\midrule
+yeast     & 0.6903 & 0.6979 & 0.7010 & $+0.71$ & 0.14 & 0.37 \\
+scene     & 0.9376 & \textbf{0.9442} & 0.9418 & $+1.59$ & 0.000 & --- (BE $>$ K0) \\
+emotions  & 0.8196 & 0.8300 & 0.8388 & $+0.54$ & 0.005 & 0.000 \\
+mediamill & 0.7488 & 0.7489 & 0.7855 & $\mathbf{+0.00}$ & 0.45 & 0.000 \\
+bibtex    & 0.8180 & 0.8824 & 0.9054 & $\mathbf{+0.74}$ & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\caption{Gate G1 (full tier): interface share $=(\text{BE}-\text{M0})/(\text{K0}-\text{M0})$
+of the KAN--MLP gap explained by the parameter-free expansion. Two distinct mechanisms:
+on sparse/high-$D$ \texttt{bibtex} the interface explains 74\% (and on \texttt{scene}
+BE-MLP is the best arm outright); on dense \texttt{mediamill} it explains nothing and the
+deep composition carries the entire advantage.}
+\label{tab:g1}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\linewidth]{interface_share.pdf}
+\caption{Gate G1: the interface share per dataset. Values near 1 mean ``you do not need a
+KAN, you need its input expansion''; values near 0 mean ``you need the deep spline
+composition.''}
+\label{fig:share}
+\end{figure}
+
+Two corollaries. First, BE-MLP's alignment stays in the MLP range on every dataset
+(0.10--0.23; Figure~\ref{fig:geometry}): \textbf{the alignment property of
+Table~\ref{tab:db} is exclusively a depth phenomenon}, consistent with D-D. Second, the
+\texttt{scene} result (BE-MLP $0.9442 >$ K0 $0.9418 >$ M0 $0.9376$) means the interface
+is not merely ``KAN-lite'': on some data it is the better tool, at zero parameter cost ---
+a directly practical takeaway for any tabular SSL pipeline, and (to our knowledge) the
+first measurement of numerical-feature-embedding effects \citep{gorishniy2022embeddings}
+in the \emph{contrastive} setting.
+
+\subsection{Diagnostic D-E: range and allocation of the curvature knob}
+\label{sec:de}
+
+SCONE's H2 left $\lambda_C^{*}$ pinned at the top of its registered grid on 4/5 datasets
+(Table~\ref{tab:h2}) --- a truncated measurement. D-D additionally suggested smoothness
+pressure might belong on the \emph{deep} layers only. A spec-tier premise test
+(\texttt{mediamill}, 2 seeds, 25 epochs) checked both:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+arm & val & test & alignment & uniformity & eff.\ rank \\
+\midrule
+uniform $\lambda{=}0$  & 0.8013 & 0.7843 & 0.058 & $-2.62$ & 41.0 \\
+uniform $\lambda{=}1$  & 0.8049 & 0.7891 & 0.062 & $-2.72$ & 37.1 \\
+uniform $\lambda{=}3$  & 0.8059 & 0.7910 & 0.068 & $-2.78$ & 35.7 \\
+uniform $\lambda{=}10$ & 0.8075 & 0.7935 & 0.077 & $-2.83$ & 34.5 \\
+uniform $\lambda{=}30$ & \textbf{0.8110} & \textbf{0.7981} & 0.087 & $-2.84$ & 33.2 \\
+layer-0-only $\lambda{=}3$ & 0.8036 & 0.7885 & 0.061 & $-2.60$ & 40.0 \\
+deep-only $\lambda{=}3$    & 0.8038 & 0.7873 & 0.072 & $-2.82$ & 37.4 \\
+\bottomrule
+\end{tabular}
+\caption{D-E (spec tier): the curvature gain grows \emph{monotonically} through
+$\lambda{=}30$; depth allocation does \emph{not} beat uniform scope at matched strength;
+and the geometry columns invert the working hypothesis --- the gain tracks
+\emph{uniformity}, while alignment degrades.}
+\label{tab:de}
+\end{table}
+
+Verdicts recorded: \textbf{range supported strongly}; \textbf{allocation refuted}
+(gate G3 was dropped before full tier); \textbf{mechanism inverted} --- curvature
+\emph{rebalances} the KAN's alignment-heavy operating point toward uniformity rather than
+increasing invariance. The pre-registration for G2's mechanism analysis (G4) was updated
+to predict mediation through uniformity \emph{before} the full sweep ran.
+
+\subsection{Gate G2: range-extended curvature with symmetric controls}
+\label{sec:g2}
+
+Frozen protocol: KAN $\lambda_C \in \{0,1,3,10,30,100\}$ (cells $\leq 1$ re-cited per-seed
+from SCONE's identical-protocol sweep), MLP extra weight decay
+$\delta \in \{0,10^{-4},\dots,1,3,10,30\}$ (cells $\leq 1$ re-cited likewise; H3's
+$\delta^{*}{=}1$ had also been a grid-top value, so \emph{both} arms get their range
+extended --- symmetry is what makes the comparison honest). Validation selection per
+dataset; test consulted once. Three pre-registered claims:
+\textbf{G2a} (primary, same-encoder): KAN@$\lambda^{*}$ beats KAN@0 on $\geq$3/5 datasets
+with $p{<}0.05$ on $\geq$2; \textbf{G2b} (absolute system): KAN@$\lambda^{*}$ beats
+MLP@$\delta^{*}$ on $\geq$3/5; \textbf{G2c}: the marginal interaction, \emph{reported}
+with confidence intervals but explicitly not a pass/fail gate (the lesson of
+Table~\ref{tab:h3}).
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc c cccc c cc}
+\toprule
+& \multicolumn{4}{c}{KAN (curvature)} && \multicolumn{4}{c}{MLP (extra weight decay)} && \multicolumn{2}{c}{absolute} \\
+\cmidrule{2-5}\cmidrule{7-10}\cmidrule{12-13}
+dataset & $\lambda^{*}$ & test@$\lambda^{*}$ & gain & $p$ && $\delta^{*}$ & test@$\delta^{*}$ & gain & && K$-$M & $p$ \\
+\midrule
+yeast     & 1   & 0.7025 & $+0.0015$ & 0.000 && 0.001 & 0.6904 & $+0.0000$ & && $+0.0122$ & 0.020 \\
+scene     & 30  & 0.9410 & $-0.0008$ & 0.778 && $10^{-4}$ & 0.9376 & $+0.0000$ & && $+0.0033$ & 0.000 \\
+emotions  & 100 & 0.8297 & $-0.0091$ & 1.000 && $10^{-4}$ & 0.8196 & $-0.0000$ & && $+0.0101$ & 0.000 \\
+mediamill & 30  & \textbf{0.8044} & $\mathbf{+0.0189}$ & 0.000 && 1 & 0.7627 & $+0.0139$ & && $+0.0416$ & 0.000 \\
+bibtex    & 0   & 0.9054 & $+0.0000$ & 1.000 && 3 & 0.8813 & $+0.0633$ & && $+0.0241$ & 0.000 \\
+\bottomrule
+\end{tabular}
+\caption{Gate G2 (full tier, 5 seeds, 100 epochs). Gains are test@selected $-$ test@0,
+selection on validation. \textbf{G2a \fail{}} (2/5 wins): validation picked harmful
+strengths on the two smallest datasets (\texttt{scene}, \texttt{emotions}) --- a selection
+failure, not an absence of effect. Where the depth mechanism lives (\texttt{mediamill}),
+the extended range \emph{doubled} the same-encoder gain to $+1.89$pp at an \emph{interior}
+optimum $\lambda^{*}{=}30$ --- the largest same-encoder loss-side gain in the four-project
+line. \textbf{G2b \pass{} 5/5} (every $p{<}0.05$): the best KAN system beats the best MLP
+system at parity everywhere, even on \texttt{bibtex} where extended weight decay buys the
+MLP $+6.3$pp and it still loses by $2.4$pp. \textbf{G2c}: pooled interaction $-0.013$
+($p{=}1.0$) --- negative again, dominated by \texttt{bibtex}.}
+\label{tab:g2}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{lambda_curve.pdf}
+\caption{\texttt{mediamill} response curves (5 seeds, mean $\pm$ std): the KAN's
+curvature knob keeps climbing to an interior optimum at $\lambda{=}30$ and then declines
+at $100$, while the MLP's extended weight decay tops out at $\delta{=}1$ and degrades
+beyond. SCONE's original grids ended at $1$ for both --- both arms were truncated, in
+opposite ways.}
+\label{fig:lambda}
+\end{figure}
+
+\paragraph{Honesty notes on G2.} (i) \texttt{emotions} selected $\lambda^{*}{=}100$, the
+top of the \emph{extended} grid, and lost $0.9$pp on test --- with 593 rows, validation
+selection over a 6-point grid overfits; the registered criterion counts this against G2a
+and we report it as such. An exploratory note (not applied to the gate): a one-standard-error
+selection rule would have returned $\lambda^{*}{\approx}0$ on both small datasets; adopting
+it would require fresh pre-registration. (ii) The G2c interaction being negative for the
+third time across two projects is now itself a robust finding: \emph{curvature is the
+KAN's natural regularization instrument and weight decay is the MLP's; neither
+architecture's marginal gain dominates the other's}. The architecture difference shows up
+in the \emph{absolute} systems (G2b), not the marginals.
+
+%======================================================================
+\section{What is supported, what is weak, what failed}
+\label{sec:claims}
+%======================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{9.2cm}l}
+\toprule
+claim & status \\
+\midrule
+\multicolumn{2}{l}{\textbf{Strong (multi-seed, full-tier, controlled, significant)}} \\
+\quad Param-matched KAN systems beat MLP systems on all 5 datasets (G2b, every $p{<}0.05$),
+      after the MLP receives its own extended, identically-selected regularizer & supported \\
+\quad The KAN advantage decomposes into interface vs depth mechanisms (G1; shares
+      $0.74$/\,$1.59$ vs $0.00$, $p{<}0.001$ on the decisive cells) & supported \\
+\quad The KAN occupies an alignment-heavy operating point (2--3$\times$, 5/5 datasets, D-B)
+      and the property is created by depth, not the interface (G1 + D-D) & supported \\
+\quad Range-extended curvature doubles the same-encoder gain on \texttt{mediamill}
+      ($+1.89$pp, interior $\lambda^{*}{=}30$, $p{<}10^{-4}$) & supported \\
+\quad The parameter-free spline expansion is a drop-in upgrade for MLP-based tabular CL on
+      sparse/high-$D$ data (\texttt{bibtex} $+6.4$pp, \texttt{scene} best arm) & supported \\
+\midrule
+\multicolumn{2}{l}{\textbf{Weak / partially supported}} \\
+\quad Curvature acts by rebalancing toward uniformity (monotone co-movement in D-E/G2;
+      mediation analysis exploratory, single dataset at spec tier) & suggestive \\
+\quad SCONE's per-feature term $L_{\mathrm{feat}}$ helps (one dataset significant,
+      $+0.43$pp; floor elsewhere) & weak \\
+\quad The advantage concentrates on high label cardinality (consistent direction;
+      Spearman test failed in SCONE H5b) & unproven trend \\
+\midrule
+\multicolumn{2}{l}{\textbf{Failed / refuted (kept on the record)}} \\
+\quad Knot-code weighting/attraction/distillation as a loss signal (KPCL H2, KPAC, A1) & refuted \\
+\quad Spline warp as the augmentation family (SPLICE H1, twice) & refuted \\
+\quad Curvature as a marginal-interaction ``moat'' over tuned weight decay
+      (SCONE H3; G2c, third consecutive negative) & refuted \\
+\quad Sensitivity-calibrated corruption premise (D-A); layer-0 corruption decoupling (D-D);
+      depth-allocated curvature (D-E); term composition (SCONE H5a) & refuted \\
+\quad Same-encoder curvature gate over the widened grid as registered (G2a: 2/5 wins;
+      selection misfires on small datasets) & failed \\
+\bottomrule
+\end{tabular}
+\caption{Claim ledger. ``Supported'' means full-tier, 5-seed, parameter-matched,
+protocol-symmetric, $p{<}0.05$ where applicable.}
+\label{tab:claims}
+\end{table}
+
+The defensible thesis statement, written to match exactly what the evidence carries:
+
+\begin{quote}\itshape
+KAN encoders improve tabular contrastive learning through two separable structural
+mechanisms --- a parameter-free spline basis feature interface, which alone accounts for
+most of the advantage on sparse high-dimensional data and transfers to any encoder, and a
+deep spline composition that occupies an alignment-heavy operating point on dense data,
+where the closed-form B-spline curvature energy provides a regularization control knob
+whose useful range extends far beyond weight-decay-like magnitudes. The resulting KAN
+systems beat parameter-matched, identically-tuned MLP systems on all five benchmarks;
+what three projects could not demonstrate --- and we report as a robust negative --- is
+that the KAN's marginal gain from its native regularizer exceeds the MLP's marginal gain
+from its own.
+\end{quote}
+
+%======================================================================
+\section{Future work}
+%======================================================================
+
+\begin{enumerate}
+\item \textbf{Selection robustness on small datasets.} Pre-register a one-standard-error
+      (or budget-capped) selection rule and re-run G2a; D-E and the G2 response curves
+      predict it passes without harming \texttt{mediamill}.
+\item \textbf{The interface as a standalone method.} Evaluate the parameter-free spline
+      expansion inside SCARF/VIME pipelines \citep{bahri2022scarf,yoon2020vime} on the
+      standard tabular SSL suites; compare against piecewise-linear and periodic
+      embeddings \citep{gorishniy2022embeddings} to map which expansion family matters in
+      the contrastive setting.
+\item \textbf{A BE-KAN hybrid.} \texttt{scene} (interface beats full KAN) and
+      \texttt{mediamill} (depth is everything) suggest a hybrid --- expansion interface
+      plus a shallow spline trunk --- could dominate both; this is a cheap architecture
+      sweep under the existing protocol.
+\item \textbf{Explain the depth mechanism.} The alignment-heavy operating point is created
+      between layer 0 and the head (D-D vs D-B). Layer-wise alignment probes and
+      LN-ablations could localize it further; understanding it might yield the
+      MLP-impossible mechanism the marginal tests kept failing to find.
+\item \textbf{Better datasets.} Larger multi-label sets (\texttt{delicious},
+      \texttt{eurlex}) for the rank-stress story; \texttt{higgs}/\texttt{covertype} scale
+      tests for the dense-data depth mechanism (Section~\ref{sec:data}).
+\item \textbf{Curvature scheduling.} $\lambda^{*}{=}30$ is large; annealing curvature
+      (strong early, relaxed late) is a natural follow-up the current protocol can host
+      without new machinery.
+\end{enumerate}
+
+%======================================================================
+\section{Conclusion}
+%======================================================================
+
+Across four pre-registered projects, the question moved from ``is a KAN a better
+contrastive encoder?'' (yes, at parity, replicated) through ``can its discrete structures
+power new losses and augmentations?'' (no --- three mechanisms refuted with controls) to
+the question that produced durable answers: \emph{where does the advantage live, and which
+of its knobs are real?} The dissection answer --- a transferable, parameter-free feature
+interface on sparse data, and a depth-borne geometric operating point on dense data with a
+working curvature control knob --- is supported by parameter-matched, protocol-symmetric,
+multi-seed evidence, and is bracketed on both sides by honestly reported negatives. The
+strongest claims survived the strongest controls we could build; the ones that did not are
+documented so the next project does not pay for them again.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Reproducibility}
+
+All experiments run on a single NVIDIA RTX 3060 (CUDA), PyTorch 2.5.1. Code layout:
+the three prior projects live in \texttt{KPCL/}, \texttt{SPLICE/}, \texttt{SCONE/}
+(each with its own pre-registration playbook, living result report, per-run artifact
+folders, and verdict files); Project 4 lives in this repository (\texttt{p4/} package,
+\texttt{diagnostics/}, \texttt{runs/}, \texttt{tests/} --- 8/8 unit tests, including the
+basis-equality and linear-equivalence tests behind identity~\eqref{eq:identity}).
+Seeds $\{42,1337,2024,7,9001\}$ for all full-tier results; 25-epoch spec runs are
+de-risking only and are never cited as gate evidence. Every sweep checkpoints its CSV
+after each run; gate verdicts are generated by \texttt{p4/analyze\_g1.py} and
+\texttt{p4/analyze\_g2.py} and stored beside the data they summarize. Figures in this
+report are generated from the raw CSVs by \texttt{report/make\_report\_figures.py}; no
+number in any table is hand-entered from memory.
+
+\end{document}

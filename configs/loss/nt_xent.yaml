@@ -1,0 +1,2 @@
+name: nt_xent
+temperature: 0.5        # prior repos' value; identical across all arms; never swept

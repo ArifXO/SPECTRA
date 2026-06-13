@@ -1,0 +1,5 @@
+name: scene
+source: libsvm          # train+test pair, concatenated
+test_frac: 0.2
+val_frac: 0.2
+split_seed: 42           # seeds both stratification passes (see split.py D1.4)

@@ -1,0 +1,6 @@
+name: emotions
+source: openml          # data_id=40589 (scikit-multilearn server is dead — KPCL D1.1)
+openml_id: 40589
+test_frac: 0.2
+val_frac: 0.2
+split_seed: 42           # seeds both stratification passes (see split.py D1.4)

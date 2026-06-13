@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spectra-kan"
+version = "1.0.0"
+description = "SPECTRA: Spline-Edge ConTrastive Representation Analysis — locating and exploiting the structural source of the KAN advantage in tabular contrastive learning"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "torch==2.5.1",            # install the +cu121 build first via the cu121 index (see README)
+    "numpy>=1.24,<2.0",        # <2.0 for scikit-multilearn 0.2.0 compatibility
+    "scipy>=1.10",
+    "scikit-learn>=1.3",
+    "scikit-multilearn==0.2.0", # iterative multi-label stratifier ONLY (its download server is dead)
+    "requests>=2.31",
+    "pandas>=2.0",
+    "hydra-core>=1.3",
+    "omegaconf>=2.3",
+    "pytest>=7.4",
+    "matplotlib>=3.8",
+]
+
+# Both the core library (src) and the experiment drivers (experiments) are importable
+# after `pip install -e .`, so no sys.path hacks are needed anywhere.
+[tool.setuptools.packages.find]
+include = ["src*", "experiments*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

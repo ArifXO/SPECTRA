@@ -1,0 +1,4 @@
+type: mlp
+n_layers: 2
+hidden_dim: null        # solved per dataset by utils/param_count.py width solver (R1)
+use_layer_norm: true    # matched parameter-free LN — the harder, honest control

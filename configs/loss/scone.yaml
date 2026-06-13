@@ -1,0 +1,6 @@
+name: scone
+temperature: 0.5
+lambda_c: 0.0           # curvature weight; swept per experiment configs
+lambda_f: 0.0           # per-feature weight; L_feat raises until Stage 8
+mu: 5.0e-3              # Barlow off-diagonal weight
+feat_subsample: 64      # min(D, 64) fresh random features per step (pitfall 6)

@@ -1,0 +1,63 @@
+[f2] eligible (KAN >= MLP in S3): ['birds', 'delicious', 'enron']
+[f2] birds lam=1 s42 val=0.7703 test=0.7956
+[f2] birds lam=1 s1337 val=0.7688 test=0.7902
+[f2] birds lam=1 s2024 val=0.8097 test=0.7854
+[f2] birds lam=3 s42 val=0.7696 test=0.7953
+[f2] birds lam=3 s1337 val=0.7674 test=0.7909
+[f2] birds lam=3 s2024 val=0.8095 test=0.7856
+[f2] birds lam=10 s42 val=0.7693 test=0.7935
+[f2] birds lam=10 s1337 val=0.7696 test=0.7909
+[f2] birds lam=10 s2024 val=0.8081 test=0.7865
+[f2] birds lam=30 s42 val=0.7706 test=0.7856
+[f2] birds lam=30 s1337 val=0.7739 test=0.7917
+[f2] birds lam=30 s2024 val=0.8026 test=0.7889
+[f2] birds lam=100 s42 val=0.7592 test=0.7864
+[f2] birds lam=100 s1337 val=0.7772 test=0.7896
+[f2] birds lam=100 s2024 val=0.7952 test=0.7913
+[f2] delicious lam=1 s42 val=0.7848 test=0.7795
+[f2] delicious lam=1 s1337 val=0.7827 test=0.7783
+[f2] delicious lam=1 s2024 val=0.7864 test=0.7789
+[f2] delicious lam=3 s42 val=0.7849 test=0.7801
+[f2] delicious lam=3 s1337 val=0.7843 test=0.7788
+[f2] delicious lam=3 s2024 val=0.7829 test=0.7774
+[f2] delicious lam=10 s42 val=0.7840 test=0.7790
+[f2] delicious lam=10 s1337 val=0.7842 test=0.7782
+[f2] delicious lam=10 s2024 val=0.7823 test=0.7766
+[f2] delicious lam=30 s42 val=0.7853 test=0.7808
+[f2] delicious lam=30 s1337 val=0.7861 test=0.7796
+[f2] delicious lam=30 s2024 val=0.7849 test=0.7784
+[f2] delicious lam=100 s42 val=0.7828 test=0.7795
+[f2] delicious lam=100 s1337 val=0.7854 test=0.7808
+[f2] delicious lam=100 s2024 val=0.7839 test=0.7777
+[f2] enron lam=1 s42 val=0.7041 test=0.7104
+[f2] enron lam=1 s1337 val=0.7004 test=0.6970
+[f2] enron lam=1 s2024 val=0.6994 test=0.7140
+[f2] enron lam=3 s42 val=0.7017 test=0.7088
+[f2] enron lam=3 s1337 val=0.6974 test=0.6978
+[f2] enron lam=3 s2024 val=0.7024 test=0.7166
+[f2] enron lam=10 s42 val=0.7017 test=0.7138
+[f2] enron lam=10 s1337 val=0.6955 test=0.6969
+[f2] enron lam=10 s2024 val=0.6961 test=0.7140
+[f2] enron lam=30 s42 val=0.6938 test=0.7116
+[f2] enron lam=30 s1337 val=0.6915 test=0.6862
+[f2] enron lam=30 s2024 val=0.6917 test=0.6977
+[f2] enron lam=100 s42 val=0.6872 test=0.6927
+[f2] enron lam=100 s1337 val=0.6808 test=0.6567
+[f2] enron lam=100 s2024 val=0.7010 test=0.6933
+# F2 verdict — prospective 1-SE curvature selection (spec tier, ADVISORY)
+
+| dataset | lambda_1SE | test@sel | test@0 | margin |
+|---|---|---|---|---|
+| birds | 0 | 0.7906 | 0.7906 | +0.0000 |
+| delicious | 30 | 0.7796 | 0.7786 | +0.0010 |
+| enron | 1 | 0.7071 | 0.7073 | -0.0002 |
+
+[f3] const lam=30 s42 val=0.8138 test=0.8001 unif=-2.837
+[f3] const lam=30 s1337 val=0.8099 test=0.7966 unif=-2.839
+[f3] warmup lam=30 s42 val=0.8117 test=0.7946 unif=-2.820
+[f3] warmup lam=30 s1337 val=0.8110 test=0.7992 unif=-2.798
+[f3] cosine lam=30 s42 val=0.8099 test=0.7969 unif=-2.894
+[f3] cosine lam=30 s1337 val=0.8040 test=0.7877 unif=-2.894
+[f3] const lam=10 s42 val=0.8096 test=0.7954 unif=-2.840
+[f3] const lam=10 s1337 val=0.8083 test=0.7938 unif=-2.809
+wrote A:\UNI\CSE400\New folder\runs\f3_anneal\f3.csv

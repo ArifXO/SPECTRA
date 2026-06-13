@@ -1,0 +1,100 @@
+[A] kan zero l=0 s42 test=0.7869
+[A] kan zero l=0 s1337 test=0.7861
+[A] kan zero l=0 s2024 test=0.7939
+[A] kan zero l=0 s7 test=0.7822
+[A] kan zero l=0 s9001 test=0.7878
+[A] kan dropmean l=0 s42 test=0.7890
+[A] kan dropmean l=0 s1337 test=0.7949
+[A] kan dropmean l=0 s2024 test=0.7879
+[A] kan dropmean l=0 s7 test=0.7888
+[A] kan dropmean l=0 s9001 test=0.7840
+[A] kan marg l=0 s42 test=0.7662
+[A] kan marg l=0 s1337 test=0.7709
+[A] kan marg l=0 s2024 test=0.7839
+[A] kan marg l=0 s7 test=0.7692
+[A] kan marg l=0 s9001 test=0.7772
+[A] kan zero l=30 s42 test=0.8015
+[A] kan zero l=30 s1337 test=0.7993
+[A] kan zero l=30 s2024 test=0.8089
+[A] kan zero l=30 s7 test=0.8046
+[A] kan zero l=30 s9001 test=0.8076
+[A] kan dropmean l=30 s42 test=0.7969
+[A] kan dropmean l=30 s1337 test=0.8098
+[A] kan dropmean l=30 s2024 test=0.8012
+[A] kan dropmean l=30 s7 test=0.8026
+[A] kan dropmean l=30 s9001 test=0.8089
+[A] kan marg l=30 s42 test=0.7869
+[A] kan marg l=30 s1337 test=0.7970
+[A] kan marg l=30 s2024 test=0.7960
+[A] kan marg l=30 s7 test=0.7982
+[A] kan marg l=30 s9001 test=0.7991
+[A] mlp zero s42 test=0.7636
+[A] mlp zero s1337 test=0.7472
+[A] mlp zero s2024 test=0.7544
+[A] mlp zero s7 test=0.7214
+[A] mlp zero s9001 test=0.7465
+[A] mlp marg s42 test=0.7418
+[A] mlp marg s1337 test=0.7425
+[A] mlp marg s2024 test=0.7561
+[A] mlp marg s7 test=0.7375
+[A] mlp marg s9001 test=0.7467
+[A] done
+[B] kan scarf60 s42 test=0.7508
+[B] kan scarf60 s1337 test=0.7538
+[B] kan scarf60 s2024 test=0.7456
+[B] kan scarf60 s7 test=0.7534
+[B] kan scarf60 s9001 test=0.7524
+[B] mlp scarf60 s42 test=0.7302
+[B] mlp scarf60 s1337 test=0.7176
+[B] mlp scarf60 s2024 test=0.7108
+[B] mlp scarf60 s7 test=0.7132
+[B] mlp scarf60 s9001 test=0.7123
+[B] done
+[C] bemlp d=0 s42 test=0.7455
+[C] bemlp d=0 s1337 test=0.7486
+[C] bemlp d=0 s2024 test=0.7469
+[C] bemlp d=0 s7 test=0.7397
+[C] bemlp d=0 s9001 test=0.7640
+[C] bemlp d=1 s42 test=0.7650
+[C] bemlp d=1 s1337 test=0.7615
+[C] bemlp d=1 s2024 test=0.7536
+[C] bemlp d=1 s7 test=0.7507
+[C] bemlp d=1 s9001 test=0.7615
+[C] bemlp d=3 s42 test=0.7435
+[C] bemlp d=3 s1337 test=0.7517
+[C] bemlp d=3 s2024 test=0.7578
+[C] bemlp d=3 s7 test=0.7401
+[C] bemlp d=3 s9001 test=0.7578
+[C] done
+[D] mediamill mlp s42 s0=0.7826 s1=0.7681
+[D] mediamill mlp s1337 s0=0.7805 s1=0.7566
+[D] mediamill mlp s2024 s0=0.7775 s1=0.7559
+[D] mediamill mlp s7 s0=0.7827 s1=0.7271
+[D] mediamill mlp s9001 s0=0.7898 s1=0.7549
+[D] mediamill bemlp s42 s0=0.8035 s1=0.7517
+[D] mediamill bemlp s1337 s0=0.8022 s1=0.7477
+[D] mediamill bemlp s2024 s0=0.8063 s1=0.7483
+[D] mediamill bemlp s7 s0=0.7958 s1=0.7339
+[D] mediamill bemlp s9001 s0=0.8041 s1=0.7616
+[D] mediamill kan s42 s0=0.7975 s1=0.7867
+[D] mediamill kan s1337 s0=0.7939 s1=0.7847
+[D] mediamill kan s2024 s0=0.7954 s1=0.7917
+[D] mediamill kan s7 s0=0.7877 s1=0.7863
+[D] mediamill kan s9001 s0=0.7984 s1=0.7863
+[D] enron mlp s42 s0=0.6509 s1=0.6670
+[D] enron mlp s1337 s0=0.6659 s1=0.6060
+[D] enron mlp s2024 s0=0.6186 s1=0.6766
+[D] enron mlp s7 s0=0.6577 s1=0.6172
+[D] enron mlp s9001 s0=0.6187 s1=0.6667
+[D] enron bemlp s42 s0=0.6858 s1=0.6088
+[D] enron bemlp s1337 s0=0.6473 s1=0.6731
+[D] enron bemlp s2024 s0=0.6679 s1=0.6699
+[D] enron bemlp s7 s0=0.6590 s1=0.6860
+[D] enron bemlp s9001 s0=0.6840 s1=0.6628
+[D] enron kan s42 s0=0.6778 s1=0.7239
+[D] enron kan s1337 s0=0.6731 s1=0.6959
+[D] enron kan s2024 s0=0.6547 s1=0.7158
+[D] enron kan s7 s0=0.6511 s1=0.6979
+[D] enron kan s9001 s0=0.6688 s1=0.6845
+[D] done
+ALL BLOCKS COMPLETE

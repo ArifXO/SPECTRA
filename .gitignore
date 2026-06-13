@@ -1,0 +1,29 @@
+# --- environments ---
+.venv/
+venv/
+env/
+*.egg-info/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- re-downloadable dataset cache (loaders repopulate from LIBSVM/OpenML) ---
+data/raw/
+data/openml/
+
+# --- heavy run artifacts (model checkpoints); curated CSV/verdict results ARE tracked ---
+runs/checkpoints/
+*.pt
+
+# --- LaTeX build products ---
+reports/paper/*.aux
+reports/paper/*.log
+reports/paper/*.out
+reports/paper/*.toc
+reports/paper/*.bbl
+reports/paper/*.blg
+reports/paper/*.pdf
+
+# --- OS ---
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+arm,dataset,seed,val_macro_auroc,test_macro_auroc,run_name
+nt_xent,yeast,42,0.6832345877903335,0.6958656477711379,spec_spec_h1_yeast_kan_s42_20260611-192650_143f3484
+scone_lambda0,yeast,42,0.6832345877903335,0.6958656477711379,spec_spec_h1_yeast_kan_s42_20260611-192654_3bfbe447
+scone_c1e-2,yeast,42,0.6832254166512816,0.6958551306092462,spec_spec_h1_yeast_kan_s42_20260611-192657_2569b96e

@@ -1,0 +1,11 @@
+# @package _global_
+# FULL H4 (pre-registered grid).
+experiment:
+  name: sweep_h4
+  tag: full
+  datasets: [yeast, scene, emotions, mediamill, bibtex]
+  lambda_f_grid: [0.0, 1.0e-3, 1.0e-2, 1.0e-1]
+run:
+  seeds: [42, 1337, 2024, 7, 9001]
+  epochs: 100
+  batch_size: 256

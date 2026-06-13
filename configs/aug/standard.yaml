@@ -1,0 +1,7 @@
+# The validated KPCL augmentation: feature-mask + Gaussian noise + mixup.
+# NOTE: exact KPCL strengths are not recorded in this repo's reference docs; these are
+# standard tabular-SimCLR defaults — logged in Deviations_claude_code.md (D0.1).
+name: standard
+mask_prob: 0.2
+noise_std: 0.1
+mixup_alpha: 0.2
