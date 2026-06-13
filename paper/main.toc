@@ -2,9 +2,9 @@
 \contentsline {paragraph}{Self-supervised contrastive learning.}{2}{section*.2}%
 \contentsline {paragraph}{Why this is attractive --- and hard --- for tabular, multi-label data.}{2}{section*.3}%
 \contentsline {paragraph}{Why a plain MLP may struggle, and why spline edges are interesting.}{2}{section*.4}%
-\contentsline {paragraph}{This is not "KAN instead of MLP".}{2}{section*.5}%
+\contentsline {paragraph}{This is not ``KAN instead of MLP''.}{2}{section*.5}%
 \contentsline {paragraph}{Research question.}{3}{section*.6}%
-\contentsline {section}{\numberline {2}Background and Rationale}{3}{section.2}%
+\contentsline {section}{\numberline {2}Literature Review and Rationale}{3}{section.2}%
 \contentsline {paragraph}{Contrastive objectives.}{3}{section*.7}%
 \contentsline {paragraph}{Tabular self-supervision and corruption views.}{3}{section*.8}%
 \contentsline {paragraph}{Kolmogorov--Arnold Networks and learnable edges.}{3}{section*.9}%
@@ -12,28 +12,33 @@
 \contentsline {paragraph}{Why multi-label tabular data is the right test bed.}{3}{section*.11}%
 \contentsline {section}{\numberline {3}Why These Datasets?}{3}{section.3}%
 \contentsline {subsection}{\numberline {3.1}Are there better free, accessible datasets?}{4}{subsection.3.1}%
-\contentsline {section}{\numberline {4}The Contrastive Learning Framework}{4}{section.4}%
+\contentsline {section}{\numberline {4}Overall Contrastive Learning Framework}{4}{section.4}%
 \contentsline {paragraph}{Views (augmentations).}{4}{section*.13}%
-\contentsline {paragraph}{NT-Xent loss.}{5}{section*.14}%
+\contentsline {paragraph}{Encoder, projection head, and the loss.}{4}{section*.14}%
 \contentsline {paragraph}{Evaluation: frozen encoder + linear probe.}{5}{section*.16}%
-\contentsline {paragraph}{Geometry diagnostics.}{5}{section*.18}%
-\contentsline {section}{\numberline {5}Spline-Edge (KAN) Encoders}{5}{section.5}%
-\contentsline {paragraph}{The three encoders.}{5}{section*.19}%
-\contentsline {paragraph}{Why spline curves could help multi-label representations.}{6}{section*.23}%
-\contentsline {section}{\numberline {6}The Curvature Penalty}{6}{section.6}%
-\contentsline {paragraph}{What curvature is.}{6}{section*.24}%
-\contentsline {paragraph}{Why it is not weight decay.}{7}{section*.25}%
-\contentsline {paragraph}{Where the idea came from, and where it is tested.}{7}{section*.27}%
-\contentsline {section}{\numberline {7}The Experimental Line E0--E6}{8}{section.7}%
-\contentsline {subsection}{\numberline {7.1}E0 --- Setup}{8}{subsection.7.1}%
-\contentsline {subsection}{\numberline {7.2}E1 --- Premise: is there an advantage?}{9}{subsection.7.2}%
-\contentsline {subsection}{\numberline {7.3}E2 --- Localization: where does the advantage come from?}{9}{subsection.7.3}%
-\contentsline {subsection}{\numberline {7.4}E3 --- Geometry: what changes in the representation?}{10}{subsection.7.4}%
-\contentsline {subsection}{\numberline {7.5}E4 --- Exploitation: the curvature knob}{10}{subsection.7.5}%
-\contentsline {subsection}{\numberline {7.6}E5 --- The corruption operator}{11}{subsection.7.6}%
-\contentsline {subsection}{\numberline {7.7}E6 --- Generalization: when does the advantage appear?}{12}{subsection.7.7}%
-\contentsline {section}{\numberline {8}Full-Tier Promotion}{13}{section.8}%
-\contentsline {paragraph}{Validation honesty note.}{13}{section*.40}%
-\contentsline {section}{\numberline {9}Final Thesis Claim}{13}{section.9}%
-\contentsline {section}{\numberline {10}Future Work}{14}{section.10}%
-\contentsline {section}{\numberline {11}Conclusion}{15}{section.11}%
+\contentsline {paragraph}{Geometry diagnostics (defined fully in Section~\ref {sec:geomprimer}).}{5}{section*.18}%
+\contentsline {section}{\numberline {5}Experimental Line E0--E6}{6}{section.5}%
+\contentsline {subsection}{\numberline {5.1}E0 --- Setup}{6}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}E1 --- Premise: is there an advantage?}{6}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Architecture Primer: Plain vs Basis vs Spline}{7}{subsection.5.3}%
+\contentsline {paragraph}{Plain encoder.}{7}{section*.22}%
+\contentsline {paragraph}{Basis encoder.}{7}{section*.23}%
+\contentsline {paragraph}{Spline / KAN encoder.}{7}{section*.24}%
+\contentsline {paragraph}{Why spline curves could help multi-label representations.}{8}{section*.27}%
+\contentsline {subsection}{\numberline {5.4}E2 --- Localization: where does the advantage come from?}{8}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}Geometry Primer: Alignment, Uniformity, Effective Rank}{9}{subsection.5.5}%
+\contentsline {subsection}{\numberline {5.6}E3 --- Geometry: what changes in the representation?}{9}{subsection.5.6}%
+\contentsline {subsection}{\numberline {5.7}Curvature Primer: Curvature, \ensuremath {\lambda _C}, Weight Decay, and $\delta $}{10}{subsection.5.7}%
+\contentsline {paragraph}{Curvature.}{10}{section*.30}%
+\contentsline {paragraph}{\ensuremath {\lambda _C}{} (curvature strength).}{10}{section*.31}%
+\contentsline {paragraph}{Weight decay (the MLP-side control).}{10}{section*.32}%
+\contentsline {paragraph}{$\delta $ (extra weight decay strength).}{10}{section*.33}%
+\contentsline {subsection}{\numberline {5.8}E4 --- Curvature Exploitation}{11}{subsection.5.8}%
+\contentsline {subsection}{\numberline {5.9}Corruption Operator Primer: Input, Resample, Contribution, and SCARF}{12}{subsection.5.9}%
+\contentsline {subsection}{\numberline {5.10}E5 --- Corruption Operator}{12}{subsection.5.10}%
+\contentsline {subsection}{\numberline {5.11}E6 --- Generalization: when does the advantage appear?}{13}{subsection.5.11}%
+\contentsline {section}{\numberline {6}Full-Tier Promotion}{14}{section.6}%
+\contentsline {paragraph}{Validation honesty note.}{14}{section*.43}%
+\contentsline {section}{\numberline {7}Final Thesis Claim}{14}{section.7}%
+\contentsline {section}{\numberline {8}Future Work}{15}{section.8}%
+\contentsline {section}{\numberline {9}Conclusion}{16}{section.9}%

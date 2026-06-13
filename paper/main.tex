@@ -1,6 +1,9 @@
 \documentclass[11pt]{article}
 
 \usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -18,11 +21,13 @@
 \definecolor{plainc}{RGB}{200,60,60}
 \definecolor{basisc}{RGB}{60,140,60}
 \definecolor{splinec}{RGB}{40,90,200}
-\newcommand{\plain}{\textcolor{plainc}{\textbf{plain}}}
-\newcommand{\basis}{\textcolor{basisc}{\textbf{basis}}}
-\newcommand{\spline}{\textcolor{splinec}{\textbf{spline}}}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\plainn}{\textcolor{plainc}{\textbf{plain}}}
+\newcommand{\basisn}{\textcolor{basisc}{\textbf{basis}}}
+\newcommand{\splinen}{\textcolor{splinec}{\textbf{spline}}}
+\newcommand{\up}{$\uparrow$}
+\newcommand{\dn}{$\downarrow$}
 \newcommand{\auroc}{macro-AUROC}
+\newcommand{\lc}{\ensuremath{\lambda_C}}
 
 \title{\textbf{Self-Supervised Spline-Edge Encoders for\\
 Multi-Label Tabular Contrastive Learning:\\
@@ -38,29 +43,29 @@ Multi-Label Tabular Contrastive Learning:\\
 Self-supervised contrastive learning trains an encoder to map two corrupted copies of a
 data row to nearby representations without using labels; the frozen representation is then
 read out by a simple linear classifier. On \emph{tabular} data this is hard, because there
-is no obvious "natural" corruption and the conventional encoder is a plain multilayer
-perceptron (MLP). We investigate whether a \emph{spline-edge encoder} --- a
-Kolmogorov--Arnold Network (KAN), in which every edge carries a learnable one-dimensional
-function instead of a single weight --- helps in this setting, and crucially \emph{why} and
-\emph{when}. The work is organised as a single, pre-registered experimental line, E0--E6,
-each step deciding the next. We find that, at strict parameter parity, the spline encoder
-beats a matched plain encoder, but \textbf{not universally}: the advantage is predicted by
-\emph{label cardinality} (Spearman correlation $0.837$ between label count and the
-spline--plain gap across nine datasets, $p=0.005$), not by feature type. A purpose-built
-control arm (a plain network fed a fixed spline-basis expansion) shows the advantage has
-\textbf{two separable sources}: a fixed spline \emph{feature-interface} effect, dominant on
-sparse/binary data, and a learnable spline-\emph{depth} effect, dominant on dense data
-(mediamill). The depth effect produces stronger invariance to the augmentation, and it is
-\emph{exploitable} by a curvature (bending-energy) penalty on the learnable edges: it adds
-$\sim\!1.7$ \auroc{} points on the depth-driven dataset at an interior optimum, while the
-conventional analogue (extra weight decay) does not reproduce the gain. The advantage
-survives a different, standard corruption recipe (SCARF-style, $+3.4$ points), and at full
-tier the spline encoder is genuinely more sensitive to \emph{how} corruption is applied than
-the plain network --- though one specific spline-only corruption trick we tried vanishes
-once the encoder is trained to convergence. The contribution is therefore a \emph{bounded,
-mechanistic} claim --- spline-edge encoders are most useful on high-label-cardinality
-tabular problems, through an interface route and an exploitable depth route --- rather than
-a blanket "KAN beats MLP".
+is no obvious ``natural'' corruption and the conventional encoder is a plain multilayer
+perceptron (MLP). We study whether a \emph{spline-edge encoder} --- a Kolmogorov--Arnold
+Network (KAN), in which every edge carries a learnable one-dimensional function instead of a
+single weight --- helps in this setting, and crucially \emph{why} and \emph{when}. The work
+is organised as a single, protocol-driven experimental line, E0--E6, in which each step
+decides the next. At strict parameter parity the spline encoder beats a matched plain
+encoder, but \textbf{not universally}: the advantage is small or near-zero on low-label
+datasets and becomes large and consistent on high-label ones, with the spline--plain gap
+strongly predicted by \emph{label cardinality} (Spearman $0.837$ across nine datasets,
+$p=0.005$) rather than by feature type. A control encoder (a plain network fed a fixed
+spline-basis expansion) shows the advantage has \textbf{two separable sources}: a fixed
+spline \emph{feature-interface} effect, dominant on sparse/binary data, and a learnable
+spline-\emph{depth} effect, dominant on dense data. The depth effect produces stronger
+invariance to the augmentation and is \emph{exploitable} by a curvature (bending-energy)
+penalty on the learnable edges: it adds $\sim\!1.7$ \auroc{} points on the depth-driven
+dataset at an interior optimum, while the conventional analogue (extra weight decay) does
+not reproduce the gain. The advantage survives a different, standard corruption recipe
+(SCARF-style, $+3.4$ points), and at full tier the spline is genuinely more sensitive to
+\emph{how} corruption is applied than the plain network --- though one specific spline-only
+corruption trick we tried vanishes once the encoder is trained to convergence. The
+contribution is a \emph{bounded, mechanistic} claim: spline-edge encoders help mainly in
+high-label-cardinality tabular contrastive settings, through an interface route and an
+exploitable depth route --- not a blanket superiority of KANs over MLPs.
 \end{abstract}
 
 \tableofcontents
@@ -71,100 +76,96 @@ a blanket "KAN beats MLP".
 %======================================================================
 
 \paragraph{Self-supervised contrastive learning.}
-In supervised learning we train a model on labelled examples. Labels are expensive, so
-\emph{self-supervised} learning tries to learn useful representations from unlabelled data
-first, and use labels only for a small final read-out. \emph{Contrastive} learning is the
-dominant recipe \citep{chen2020simclr,oord2018cpc}: from one example we create two randomly
-corrupted "views"; we train an encoder so that the two views of the \emph{same} example are
-close in representation space (a \emph{positive} pair) while views of \emph{different}
-examples are far apart (\emph{negatives}). After training, the encoder is frozen and a
-linear classifier is trained on top of its representation; the quality of that linear
-read-out measures how good the representation is.
+In supervised learning we train on labelled examples; labels are expensive, so
+\emph{self-supervised} learning first learns useful representations from unlabelled data and
+uses labels only for a small final read-out. \emph{Contrastive} learning is the dominant
+recipe \citep{chen2020simclr,oord2018cpc}: from one example we create two randomly corrupted
+``views'' and train an encoder so that the two views of the \emph{same} example are close in
+representation space (a \emph{positive} pair) while views of \emph{different} examples are
+far apart (\emph{negatives}). The encoder is then frozen and a linear classifier is trained
+on top of its representation; that linear read-out measures representation quality.
 
 \paragraph{Why this is attractive --- and hard --- for tabular, multi-label data.}
-Tabular data (rows of numeric features) is everywhere, and labelling it is often costly, so
-learning from unlabelled rows is valuable. But contrastive learning was designed for images,
-where cropping and colour jitter are natural corruptions; on tabular data there is no obvious
-equivalent, and the encoder is almost always a plain MLP. The \emph{multi-label} case --- a
-row can carry many labels at once --- is an especially demanding test: a linear classifier
-that must rank many labels needs the representation to expose \emph{many independent useful
-directions} at once. A representation that collapses information into a few directions will
-do fine on a 2-label problem and fail on a 150-label one.
+Tabular data (rows of numeric features) is ubiquitous and labelling it is costly, so learning
+from unlabelled rows is valuable. But contrastive learning was designed for images, where
+cropping and colour jitter are natural corruptions; on tables there is no obvious equivalent,
+and the encoder is almost always a plain MLP. The \emph{multi-label} case --- a row can carry
+many labels at once --- is especially demanding: a linear classifier that must rank many
+labels needs the representation to expose \emph{many independent useful directions} at once.
+A representation that packs information into a few directions can do fine on a 2-label problem
+and fail on a 150-label one.
 
 \paragraph{Why a plain MLP may struggle, and why spline edges are interesting.}
-In a plain MLP, each edge of the network multiplies its input by a single number, and all
-nonlinearity comes from a fixed activation applied \emph{after} mixing features. A
-Kolmogorov--Arnold Network (KAN) \citep{liu2024kan} instead puts a small \emph{learnable
-1-D function} on every edge, so each input feature passes through its own learnable curve
-before any mixing. Intuitively, learnable per-feature curves could carve out more, and more
-augmentation-robust, directions than a single slope per edge --- exactly what a many-label
-probe needs. But "use a KAN" is not, by itself, an interesting scientific claim.
+In a plain MLP each edge multiplies its input by a single number, and all nonlinearity comes
+from a fixed activation applied \emph{after} mixing features. A Kolmogorov--Arnold Network
+(KAN) \citep{liu2025kan} instead puts a \emph{learnable 1-D function} on every edge, so each
+feature passes through its own learnable curve before mixing. Intuitively, learnable
+per-feature curves could carve out more, and more augmentation-robust, directions than a
+single slope per edge --- exactly what a many-label probe needs. But ``use a KAN'' is not, by
+itself, an interesting scientific claim.
 
-\paragraph{This is not "KAN instead of MLP".}
-A spline encoder differs from a plain one in \emph{two} ways simultaneously: (i) it expands
-each input feature through a fixed basis before mixing (a \emph{feature interface}), and
-(ii) it learns a curve on every edge \emph{through depth}. A bare win does not tell us which
-of these matters, whether it is just extra capacity, when it appears, or whether it can be
-pushed further. This report answers those questions.
+\paragraph{This is not ``KAN instead of MLP''.}
+A spline encoder differs from a plain one in \emph{two} ways at once: (i) it expands each
+feature through a fixed basis before mixing (a \emph{feature interface}), and (ii) it learns a
+curve on every edge \emph{through depth}. A bare win does not say which of these matters,
+whether it is just capacity, when it appears, or whether it can be pushed further. This report
+answers those questions.
 
 \paragraph{Research question.}
 \emph{Does the edge-function structure of a spline/KAN encoder create a parameter-fair
-advantage in tabular contrastive learning; where does that advantage come from; and can it
-be exploited by a mechanism unavailable to a conventional MLP?} We answer it with a single
-experimental line (Section~\ref{sec:line}): E1 asks \emph{if} there is an advantage, E2
-asks \emph{where} it comes from, E3 asks \emph{what} changes in the representation geometry,
-E4 \emph{exploits} the mechanism with a curvature penalty, E5 tests whether the advantage
-survives a different corruption operator, and E6 asks \emph{when} it generalises.
+advantage in tabular contrastive learning; where does that advantage come from; and can it be
+exploited by a mechanism unavailable to a conventional MLP?} We answer it with one line: E1
+asks \emph{if} there is an advantage, E2 asks \emph{where} it comes from, E3 asks \emph{what}
+changes in the representation geometry, E4 \emph{exploits} the mechanism with a curvature
+penalty, E5 tests whether the advantage survives a different corruption operator, and E6 asks
+\emph{when} it generalises. Each major experiment is preceded by a short primer that
+introduces the concepts it needs.
 
 %======================================================================
-\section{Background and Rationale}
+\section{Literature Review and Rationale}
 %======================================================================
 
 \paragraph{Contrastive objectives.}
 SimCLR \citep{chen2020simclr} popularised the normalised temperature-scaled cross-entropy
-(NT-Xent) loss, a descendant of contrastive predictive coding \citep{oord2018cpc}. A
-clarifying analysis by \citet{wang2020alignment} shows such objectives trade off two
-measurable quantities on the unit sphere: \emph{alignment} (positive pairs should be close)
-and \emph{uniformity} (representations should spread out). A failure mode is
-\emph{dimensional collapse}, where the representation occupies too few directions
-\citep{jing2022dimcollapse} --- precisely what hurts a many-label probe. Many variants exist
-(e.g.\ debiased \citep{chuang2020dcl}, supervised \citep{khosla2020supcon}, redundancy
-reduction \citep{zbontar2021barlow}); the choice of \emph{views} is known to matter a great
-deal \citep{tian2020infomin}.
+(NT-Xent) loss, a descendant of contrastive predictive coding \citep{oord2018cpc}. SimCLR
+also introduced a small \emph{projection head}: the loss is applied not to the encoder output
+but to a projected vector, while the encoder output is used for evaluation --- a design we
+follow (Section~\ref{sec:framework}). \citet{wang2020alignment} show such objectives trade
+off two measurable quantities on the unit sphere: \emph{alignment} (positive pairs close) and
+\emph{uniformity} (representations spread out). A failure mode is \emph{dimensional collapse},
+where too few directions are used \citep{jing2022dimcollapse} --- precisely what hurts a
+many-label probe. Many variants exist (debiased \citep{chuang2020dcl}, supervised
+\citep{khosla2020supcon}, redundancy reduction \citep{zbontar2021barlow}); the choice of
+\emph{views} matters greatly \citep{tian2020infomin}.
 
 \paragraph{Tabular self-supervision and corruption views.}
 For tables, SCARF \citep{bahri2022scarf} builds views by corrupting a random subset of
-features (replacing entries with values resampled from the data), and contrasts them; VIME
+features (replacing entries with values resampled from the data) and contrasts them; VIME
 \citep{yoon2020vime} and SubTab \citep{ucar2021subtab} use masking/reconstruction pretexts.
 We use SCARF-style corruption as an independent baseline recipe in E5.
 
 \paragraph{Kolmogorov--Arnold Networks and learnable edges.}
-KANs \citep{liu2024kan} place a learnable univariate function on each edge, typically a
-cubic B-spline plus a smooth residual. The B-spline is a classical tool
-\citep{deboor1978}: a smooth curve written as a weighted sum of \emph{local} bump functions
-on a grid, so a few coefficients describe a flexible smooth shape and a straight line is the
-simple special case. Embedding numerical features before a network also helps in
-\emph{supervised} tabular learning \citep{gorishniy2022embeddings}; our \basis{} control
-(Section~\ref{sec:e2}) is the self-supervised analogue.
+KANs \citep{liu2025kan} place a learnable univariate function on each edge, typically a cubic
+B-spline plus a smooth residual. The B-spline is classical \citep{deboor1978}: a smooth curve
+written as a weighted sum of \emph{local} bump functions on a grid, so a few coefficients
+describe a flexible smooth shape and a straight line is the simple special case. Embedding
+numerical features before a network also helps in \emph{supervised} tabular learning
+\citep{gorishniy2022embeddings}; our \basisn{} control (Section~\ref{sec:archprimer}) is the
+self-supervised analogue.
 
 \paragraph{Why curvature/smoothness is a meaningful regulariser.}
 Penalising the \emph{bending energy} of a learned function --- the integral of its squared
 second derivative --- is the classical smoothing-spline idea \citep{wahba1990}. It penalises
 \emph{wiggle}, not size: a steep but straight edge costs nothing. This is a control a spline
-edge admits and a single-weight edge does not, which is what makes it a candidate for a
-spline-specific mechanism (Section~\ref{sec:curv}).
+edge admits and a single-weight edge does not, which makes it a candidate for a
+spline-specific mechanism (Section~\ref{sec:curvprimer}).
 
 \paragraph{Why multi-label tabular data is the right test bed.}
 Because a many-label linear probe needs many independent useful directions, multi-label
 tabular benchmarks directly stress \emph{representation richness} --- the property a spline
 encoder might improve. They are also small enough for many-seed reproducibility and span a
-wide range of label counts and feature types, which lets us separate confounds
+wide range of label counts and feature types, letting us separate confounds
 (Section~\ref{sec:data}).
-
-\medskip\noindent\emph{Citation note.} Entries marked \texttt{TODO} in \texttt{refs.bib}
-(e.g.\ exact metadata for \citep{ucar2021subtab,bhatia2016xmlrepo} and some related KAN
-works) require manual verification before publication; they are flagged rather than
-fabricated.
 
 %======================================================================
 \section{Why These Datasets?}\label{sec:data}
@@ -172,19 +173,19 @@ fabricated.
 
 We use nine public, freely downloadable multi-label tabular benchmarks (LIBSVM multi-label
 collection \citep{chang2011libsvm} and OpenML; the MULAN project \citep{tsoumakas2011mulan}
-catalogues several). They were chosen to span \emph{label count} (5 to 983) and
-\emph{feature type} (continuous vs binary/sparse) so that we can tell the two apart ---
-which turns out to be essential (Section~\ref{sec:e6}). All statistics in
-Table~\ref{tab:data} are computed directly from the loaders, not copied from papers.
+catalogues several). They span \emph{label count} (5 to 983) and \emph{feature type}
+(continuous vs binary/sparse) so we can tell the two apart --- essential in E6
+(Section~\ref{sec:e6}). All statistics in Table~\ref{tab:data} are computed directly from the
+loaders, not copied from papers.
 
 \begin{table}[h]
 \centering\small
-\caption{The nine benchmarks. "Cardinality" = average labels per row; "median distinct" =
-median number of distinct values a feature takes ($\approx 2$ means binary). The set
-deliberately decouples label count from feature type. \emph{Takeaway: there are both
-continuous and binary datasets at low and high label counts, so any effect of label count
-can be separated from an effect of feature type.}}
+\caption{The nine benchmarks. ``Cardinality'' is the average number of labels per row;
+``median distinct'' is the median number of distinct values a feature takes ($\approx 2$ means
+binary). \emph{Takeaway: the set contains both continuous and binary datasets at low and high
+label counts, so an effect of label count can be separated from an effect of feature type.}}
 \label{tab:data}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrll l}
 \toprule
 dataset & rows & feats & labels & cardinality & median distinct & feature type & used in \\
@@ -199,320 +200,159 @@ mediamill & 43907 & 120  & 101 & 4.38 & many & continuous & E1--E5 (depth test) 
 bibtex    & 7395  & 1836 & 159 & 2.40 & 2 (binary) & binary & E1--E5 (interface contrast) \\
 delicious & 16105 & 500  & 983 & 19.02& 2 (binary) & binary & E6 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \subsection{Are there better free, accessible datasets?}
 
-Honestly, our coverage of the most informative regime --- \emph{dense, continuous, high
-label count} --- rests almost entirely on \textbf{mediamill}; the other high-label datasets
-are binary/sparse. Better datasets for this study would have high label cardinality, many
-rows, genuine tabular features, real-world relevance, reproducible splits, peer-reviewed
-prior use, and \emph{truly} open access. We separate candidates by access tier:
+Our coverage of the most informative regime --- \emph{dense, continuous, high label count} ---
+rests almost entirely on \textbf{mediamill}; the other high-label datasets are binary/sparse.
+Better datasets would have high label cardinality, many rows, genuine tabular features,
+real-world relevance, reproducible splits, peer-reviewed prior use, and \emph{truly} open
+access. We separate candidates by access tier:
 
 \begin{itemize}
   \item \textbf{Immediately free/open (recommended next):} additional MULAN/MEKA multi-label
-    sets \citep{tsoumakas2011mulan} such as \texttt{bookmarks}, \texttt{corel5k},
-    \texttt{tmc2007}, \texttt{rcv1-subsets}; the Extreme Classification Repository
-    \citep{bhatia2016xmlrepo} (\texttt{eurlex-4k}, \texttt{wiki10-31k}) for very high label
-    counts. \texttt{CAL500} is the rare dense \emph{continuous} high-label (174-label) audio
-    set and would directly strengthen the depth story, but it is harder to source in a
-    standardised tabular form than the OpenML sets used here.
-  \item \textbf{Free but credentialed (not "easy free"):} large clinical/EHR tabular
-    resources such as MIMIC and eICU require registration, ethics/CITI training, and a
-    data-use agreement. They are valuable but should \emph{not} be presented as drop-in open
+    sets \citep{tsoumakas2011mulan} (e.g.\ \texttt{bookmarks}, \texttt{corel5k},
+    \texttt{tmc2007}, \texttt{rcv1}-subsets) and the Extreme Classification Repository
+    \citep{bhatia2016xmlrepo} (e.g.\ \texttt{eurlex-4k}, \texttt{wiki10-31k}) for very high
+    label counts. CAL500-like feature-vector multi-label data may help test dense continuous
+    high-label behaviour, although it is an audio-feature set rather than a conventional
+    business/clinical tabular dataset and is not a perfect tabular replacement.
+  \item \textbf{Free but credentialed/restricted (not drop-in open benchmarks):} large
+    clinical/EHR resources such as MIMIC and eICU require registration, ethics/CITI training,
+    and a data-use agreement. They are valuable but should not be presented as open
     benchmarks; we did not use them.
-  \item \textbf{Not suitable here:} any dataset behind institutional approval, signed DUAs,
-    or non-redistributable licences --- these break reproducibility for a public study.
+  \item \textbf{Not suitable here:} anything behind institutional approval, signed DUAs, or
+    non-redistributable licences, which break reproducibility for a public study.
 \end{itemize}
 
-\noindent The practical recommendation for future work (Section~\ref{sec:future}) is to add
-several immediately-open high-label sets, especially a dense continuous one, to test whether
-the depth mechanism generalises beyond mediamill.
+\noindent The practical recommendation (Section~\ref{sec:future}) is to add several
+immediately-open high-label sets, ideally a dense continuous one, to test the depth mechanism
+beyond mediamill.
 
 %======================================================================
-\section{The Contrastive Learning Framework}\label{sec:framework}
+\section{Overall Contrastive Learning Framework}\label{sec:framework}
 %======================================================================
 
 \paragraph{Views (augmentations).} From a row $x\in\mathbb{R}^D$ we build two views by, in
 order: \emph{feature masking} (each entry set to $0$ with probability $0.2$), \emph{Gaussian
-noise} (standard deviation $0.1$), and \emph{mixup} (a small blend toward another random
-row, strength $0.2$). These are the perturbations the encoder must learn to ignore.
+noise} (standard deviation $0.1$), and \emph{mixup} (a small blend toward another random row,
+strength $0.2$). These are the perturbations the encoder must learn to ignore.
 
-\paragraph{NT-Xent loss.} For a batch of $B$ rows we obtain $2B$ view representations, which
-are $\ell_2$-normalised and projected. For view $i$, its partner view $j$ is the positive;
-the other $2B-2$ are negatives. With cosine similarity $\mathrm{sim}(u,v)$ and temperature
-$\tau$,
+\paragraph{Encoder, projection head, and the loss.} This implementation \emph{does} use a
+SimCLR-style projection head. Each view passes through the shared encoder $f(\cdot)$ to a
+\emph{representation} $h$ (dimension $128$), and then through a small projection head
+$g(\cdot)$ to a \emph{projection} $z$ (dimension $64$). The NT-Xent loss is applied to the
+projections $z_1,z_2$; the representation $h$ is what we keep for evaluation. Concretely:
+\[
+x \;\to\; \big[\text{aug}_1,\text{aug}_2\big]\;\to\; h_i=f(x_i)\;\to\; z_i=g(h_i),\qquad
+\text{NT-Xent on } (z_1,z_2).
+\]
+For a batch of $B$ rows we obtain $2B$ projections, $\ell_2$-normalised; for view $i$ its
+partner $j$ is the positive and the other $2B-2$ are negatives. With cosine similarity
+$\mathrm{sim}(\cdot,\cdot)$ and temperature $\tau$,
 \begin{equation}
 \ell(i,j) = -\log\frac{\exp(\mathrm{sim}(z_i,z_j)/\tau)}
 {\sum_{k\neq i}\exp(\mathrm{sim}(z_i,z_k)/\tau)},\qquad \tau=0.5 .
 \label{eq:ntxent}
 \end{equation}
-The temperature $\tau$ controls how sharply negatives are penalised. Minimising
-Eq.~\eqref{eq:ntxent} pulls positives together and pushes negatives apart.
+The temperature $\tau$ controls how sharply negatives are penalised.
 
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}[font=\small,
-  box/.style={draw,rounded corners,minimum height=8mm,minimum width=15mm,align=center},
-  enc/.style={box,fill=splinec!12},
+  box/.style={draw,rounded corners,minimum height=8mm,minimum width=13mm,align=center},
+  enc/.style={box,fill=splinec!12}, hd/.style={box,fill=basisc!14},
   arr/.style={-{Latex[length=2mm]}}]
   \node[box] (x) {row $x$};
-  \node[box,above right=4mm and 12mm of x] (v1) {view 1\\(mask+noise+mixup)};
-  \node[box,below right=4mm and 12mm of x] (v2) {view 2\\(mask+noise+mixup)};
-  \node[enc,right=12mm of v1] (e1) {encoder $f$};
-  \node[enc,right=12mm of v2] (e2) {encoder $f$};
-  \node[box,right=10mm of e1] (z1) {$z_1$};
-  \node[box,right=10mm of e2] (z2) {$z_2$};
-  \draw[arr] (x) -- (v1); \draw[arr] (x) -- (v2);
-  \draw[arr] (v1) -- (e1); \draw[arr] (v2) -- (e2);
-  \draw[arr] (e1) -- (z1); \draw[arr] (e2) -- (z2);
-  \draw[{Latex[length=2mm]}-{Latex[length=2mm]},splinec,thick] (z1) to[bend left=18]
-     node[midway,right=1mm]{\textcolor{splinec}{pull together (positive)}} (z2);
-  \node[box,below=12mm of z2] (zk) {$z_k$ (other rows)};
-  \draw[arr,plainc,thick] (z2) -- node[midway,right]{\textcolor{plainc}{push apart (negative)}} (zk);
-  \node[draw,dashed,fit=(e1)(e2),inner sep=3mm,label=below:{shared weights}] {};
+  \node[box,above right=5mm and 9mm of x] (v1) {view 1};
+  \node[box,below right=5mm and 9mm of x] (v2) {view 2};
+  \node[enc,right=8mm of v1] (e1) {encoder\\$f$};
+  \node[enc,right=8mm of v2] (e2) {encoder\\$f$};
+  \node[box,right=7mm of e1] (h1) {$h_1$};
+  \node[box,right=7mm of e2] (h2) {$h_2$};
+  \node[hd,right=6mm of h1] (g1) {head\\$g$};
+  \node[hd,right=6mm of h2] (g2) {head\\$g$};
+  \node[box,right=7mm of g1] (z1) {$z_1$};
+  \node[box,right=7mm of g2] (z2) {$z_2$};
+  \draw[arr] (x)--(v1);
+  \draw[arr] (x)--(v2);
+  \node[font=\scriptsize,below=1mm of x,align=center] {\scriptsize mask+\\noise+mixup};
+  \draw[arr] (v1)--(e1);\draw[arr](v2)--(e2);
+  \draw[arr] (e1)--(h1);\draw[arr](e2)--(h2);
+  \draw[arr] (h1)--(g1);\draw[arr](h2)--(g2);
+  \draw[arr] (g1)--(z1);\draw[arr](g2)--(z2);
+  \draw[{Latex[length=2mm]}-{Latex[length=2mm]},splinec,thick] (z1) to[bend left=22]
+     node[midway,right=1mm,font=\scriptsize]{\textcolor{splinec}{pull together (positive)}} (z2);
+  \node[box,below=10mm of z2] (zk) {$z_k$};
+  \draw[arr,plainc,thick] (z2)-- node[midway,right,font=\scriptsize]{\textcolor{plainc}{push apart (negative)}} (zk);
+  \node[draw,dashed,fit=(e1)(e2),inner sep=2pt,label=below:{\scriptsize shared weights}] {};
 \end{tikzpicture}
-\caption{The two-view contrastive pipeline. One row produces two corrupted views; a single
-shared encoder maps both to representations $z_1,z_2$. Training pulls the two views of the
-\emph{same} row together and pushes other rows apart. \emph{Takeaway: the encoder is forced
-to keep what is stable across corruption and discard what the augmentation perturbs.}}
+\caption{The two-view contrastive pipeline \emph{with} a projection head. Each view is encoded
+to a representation $h$ and then projected to $z$; the NT-Xent loss acts on the projections
+$z_1,z_2$ (positive pulled together, other rows pushed apart). \emph{Takeaway: the loss
+operates on $z$, but $h$ (before the head) is the representation we will evaluate.}}
 \label{fig:pipeline}
 \end{figure}
 
-\paragraph{Evaluation: frozen encoder + linear probe.} We never use labels during
-contrastive training. To evaluate, we \emph{freeze} the encoder and train one linear layer
-per label on the frozen representation, reporting \textbf{macro-AUROC} (area under the ROC
-curve, averaged over labels; $0.5$ = chance, $1.0$ = perfect ranking). This isolates the
-quality of the representation from any further learning.
+\paragraph{Evaluation: frozen encoder + linear probe.} Labels are never used during
+contrastive training. To evaluate, we \emph{discard the projection head}, freeze the encoder,
+and train one linear classifier per label on the frozen representation $h$, reporting
+\textbf{macro-AUROC} (area under the ROC curve, averaged over labels; $0.5=$ chance, $1.0=$
+perfect ranking). Using $h$ rather than $z$ follows standard practice: the head is a
+training aid, and the representation it sits on top of is the object of interest.
 
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}[font=\small,
-  box/.style={draw,rounded corners,minimum height=8mm,minimum width=22mm,align=center},
+  box/.style={draw,rounded corners,minimum height=9mm,minimum width=20mm,align=center},
   arr/.style={-{Latex[length=2mm]}}]
-  \node[box,fill=splinec!12] (ssl) {1. self-supervised\\train encoder $f$\\(no labels)};
-  \node[box,right=14mm of ssl,fill=black!8] (frz) {2. freeze $f$};
-  \node[box,right=14mm of frz] (lp) {3. train linear\\classifier (labels)};
-  \node[box,right=14mm of lp] (ev) {4. report\\\auroc};
-  \draw[arr] (ssl)--(frz); \draw[arr] (frz)--(lp); \draw[arr] (lp)--(ev);
+  \node[box,fill=splinec!12] (tr) {\textbf{contrastive training}\\encoder $f$ + head $g$\\(loss on $z=g(f(x))$, no labels)};
+  \node[box,right=12mm of tr,fill=basisc!14] (ev) {\textbf{evaluation}\\drop $g$, freeze $f$\\linear probe on $h=f(x)$ (labels)\\report \auroc};
+  \draw[arr] (tr)-- node[above,font=\scriptsize]{freeze} (ev);
 \end{tikzpicture}
-\caption{The evaluation protocol. Labels enter only at step 3, to train a \emph{linear}
-read-out on the frozen representation. \emph{Takeaway: a high score means the
-self-supervised representation already exposed the label structure in a linearly readable
-way.}}
+\caption{Two regimes, two vectors. Training uses encoder $+$ head and the projection $z$;
+evaluation drops the head, freezes the encoder, and probes the representation $h$.
+\emph{Takeaway: $z$ is for the loss; $h$ is for the read-out --- a high probe score means $h$
+already exposes the label structure linearly.}}
 \label{fig:probe}
 \end{figure}
 
-\paragraph{Geometry diagnostics.} Beyond the probe we record three read-outs of the frozen
-encoder: \emph{alignment} (mean distance between the two views of a row; \textbf{lower = more
-invariant} to the augmentation), \emph{uniformity} (how evenly representations spread;
-lower/more negative = more spread), and \emph{effective rank} (roughly how many independent
-directions are used; higher = less collapse). These are diagnostics, not training targets.
+\paragraph{Geometry diagnostics (defined fully in Section~\ref{sec:geomprimer}).} Beyond the
+probe we record three read-outs of the frozen encoder's representation $h$: \emph{alignment}
+(how close the two views of a row are), \emph{uniformity} (how evenly representations spread),
+and \emph{effective rank} (how many directions are used). These are diagnostics, not training
+targets.
 
 %======================================================================
-\section{Spline-Edge (KAN) Encoders}\label{sec:kan}
+\section{Experimental Line E0--E6}\label{sec:line}
 %======================================================================
 
-\paragraph{The three encoders.} Every comparison in this report uses three
-parameter-matched encoders (Figure~\ref{fig:arch}):
-\begin{itemize}
-  \item \plain{} --- a conventional MLP: each edge is one scalar weight, then a fixed
-    nonlinearity.
-  \item \spline{} --- a KAN: each edge carries a learnable 1-D function
-    $\phi(t)=w_b\,\mathrm{SiLU}(t)+\sum_c W_c B_c(t)$, a weighted sum of cubic B-spline bumps
-    $B_c$ on a fixed grid plus a smooth residual. Each feature thus passes through its own
-    learnable curve, and these curves compose through depth.
-  \item \basis{} --- the control that separates the two spline mechanisms: a \emph{plain}
-    network fed the \emph{fixed} (non-learnable) spline-basis expansion
-    $e(x)=\mathrm{concat}_p[\mathrm{SiLU}(x_p),B_1(x_p),\dots,B_{8}(x_p)]$ of the input. It
-    has the spline \emph{interface} but no learnable spline \emph{depth}. This is exact, not
-    approximate: a fixed-grid spline layer is a linear map over $e(x)$, so a plain network on
-    $e(x)$ isolates the interface's contribution.
-\end{itemize}
+The study is a single chain in which each step decides the next
+(Figure~\ref{fig:roadmap}). All runs share a fixed protocol; results come in two tiers:
+\emph{spec} (25 epochs, 3 seeds; the working tier) and \emph{full} (100 epochs, 5 seeds; used
+to confirm the decisive steps, Section~\ref{sec:promotion}). Significance is a one-sided
+paired seed-bootstrap probability $p$ that a margin is $\le 0$.
 
 \begin{figure}[h]
 \centering
-\begin{tikzpicture}[font=\footnotesize,xscale=1.0]
-  % plain edge
-  \begin{scope}
-    \node (a) at (0,0) [circle,draw] {$x_p$};
-    \node (b) at (2.4,0) [circle,draw] {};
-    \draw[-{Latex[length=2mm]}] (a)--(b) node[midway,above]{$\times\,w$ (one number)};
-    \node[above=5mm of $(a)!0.5!(b)$,plainc] {\textbf{plain MLP edge}};
-  \end{scope}
-  % spline edge
-  \begin{scope}[yshift=-2.2cm]
-    \node (c) at (0,0) [circle,draw] {$x_p$};
-    \node (d) at (2.4,0) [circle,draw] {};
-    \draw[-{Latex[length=2mm]}] (c)--(d) node[midway,above]{learned curve $\phi(\cdot)$};
-    \node[above=5mm of $(c)!0.5!(d)$,splinec] {\textbf{KAN spline edge}};
-    \begin{scope}[shift={(3.3,-0.45)},xscale=0.5,yscale=0.5]
-      \draw[->] (-0.2,0)--(2.2,0); \draw[->] (0,-0.6)--(0,1.1);
-      \draw[splinec,thick] plot[smooth,domain=0:2,samples=30] (\x,{0.5+0.45*sin(180*\x)});
-    \end{scope}
-  \end{scope}
-\end{tikzpicture}
-\caption{A plain edge multiplies its input by a single weight; a spline edge sends it
-through a \emph{learned 1-D curve}. \emph{Takeaway: the spline edge has far more freedom to
-shape how each feature contributes --- including flattening some regions and keeping others
-steep.}}
-\label{fig:edge}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=12cm,height=4.6cm,xlabel={input value $t$},ylabel={},
-  ticks=none,domain=-2:2,samples=80,clip=false,
-  legend style={font=\footnotesize,at={(0.5,-0.28)},anchor=north,legend columns=2}]
-  % a few schematic local B-spline bumps
-  \addplot[gray,thin] {exp(-6*(x+1.3)^2)};
-  \addplot[gray,thin] {exp(-6*(x+0.4)^2)};
-  \addplot[gray,thin] {exp(-6*(x-0.5)^2)};
-  \addplot[gray,thin] {exp(-6*(x-1.3)^2)};
-  % weighted sum -> learned smooth curve
-  \addplot[splinec,very thick] {0.9*exp(-6*(x+1.3)^2)+0.2*exp(-6*(x+0.4)^2)
-     +0.8*exp(-6*(x-0.5)^2)+0.35*exp(-6*(x-1.3)^2)};
-  \legend{local B-spline bumps $B_c$, learned curve $=\sum_c W_c B_c$}
-\end{axis}
-\end{tikzpicture}
-\caption{B-spline basis (grey) and a learned edge (blue). Each bump has \emph{local support}
-(it is non-zero only near its grid cell), so changing one coefficient changes the curve only
-locally; the weighted sum is a smooth cubic curve. \emph{Takeaway: a handful of coefficients
-describes a flexible smooth shape, and equal coefficients would give a straight line --- the
-simple special case.}}
-\label{fig:bspline}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[font=\footnotesize,
-  b/.style={draw,rounded corners,minimum width=20mm,minimum height=7mm,align=center},
-  arr/.style={-{Latex[length=2mm]}},node distance=4mm]
-  % plain
-  \node[b,fill=plainc!12] (p1) {raw features $x$};
-  \node[b,below=of p1] (p2) {MLP layers};
-  \node[b,below=of p2] (p3) {representation};
-  \draw[arr](p1)--(p2);\draw[arr](p2)--(p3);
-  \node[above=2mm of p1,plainc]{\textbf{plain}};
-  % basis
-  \node[b,fill=basisc!12,right=22mm of p1] (b1) {fixed spline\\expansion $e(x)$};
-  \node[b,below=of b1] (b2) {MLP layers};
-  \node[b,below=of b2] (b3) {representation};
-  \draw[arr](b1)--(b2);\draw[arr](b2)--(b3);
-  \node[above=2mm of b1,basisc]{\textbf{basis}};
-  % spline
-  \node[b,fill=splinec!12,right=22mm of b1] (s1) {raw features $x$};
-  \node[b,below=of s1] (s2) {spline-edge\\layers (learnable)};
-  \node[b,below=of s2] (s3) {representation};
-  \draw[arr](s1)--(s2);\draw[arr](s2)--(s3);
-  \node[above=2mm of s1,splinec]{\textbf{spline}};
-\end{tikzpicture}
-\caption{The three parameter-matched encoders. \basis{} keeps the spline \emph{interface}
-(a fixed feature expansion) but uses ordinary layers; \spline{} additionally learns a curve
-on every edge through depth. \emph{Takeaway: comparing \basis{} to \spline{} separates "the
-interface helped" from "the learnable depth helped".}}
-\label{fig:arch}
-\end{figure}
-
-\paragraph{Why spline curves could help multi-label representations.} A learnable smooth
-curve can \emph{flatten} the input directions that the augmentation perturbs while keeping
-the directions that carry label information steep. A single-weight edge cannot shape itself
-that way, and the fixed expansion has no learnable shape at all. More, more
-augmentation-robust directions is exactly what a many-label probe needs --- the hypothesis
-the line below tests and then bounds.
-
-%======================================================================
-\section{The Curvature Penalty}\label{sec:curv}
-%======================================================================
-
-\paragraph{What curvature is.} The \emph{curvature} (bending energy) of a 1-D function $s$
-is the integral of its squared second derivative, $\int (s''(t))^2\,dt$. A straight line has
-$s''\equiv 0$ and hence zero bending energy regardless of how steep it is; a wiggly curve has
-large bending energy. For a B-spline edge $s(t)=\sum_c W_c B_c(t)$ this is exactly a
-quadratic form in the coefficients,
-\begin{equation}
-\int_a^b (s''(t))^2\,dt = W^\top \Omega\, W,\qquad
-\Omega_{cd}=\int_a^b B_c''(t)\,B_d''(t)\,dt ,
-\label{eq:omega}
-\end{equation}
-where $\Omega$ is a small fixed matrix per layer (symmetric, positive semi-definite,
-band-diagonal). The penalty added to the loss averages this over all spline edges (the
-implementation uses the spline coefficients only, excluding the smooth residual path):
-\begin{equation}
-\mathcal{L}_{\text{curv}}=\frac{1}{n_{\text{edges}}}\sum_{\text{edges }e} W_e^\top \Omega\, W_e ,
-\qquad
-\mathcal{L}=\mathcal{L}_{\text{NT-Xent}}+\lambda_C\,\mathcal{L}_{\text{curv}} ,
-\label{eq:curvloss}
-\end{equation}
-with $\lambda_C=0$ recovering the plain objective exactly. (Eqs.~\eqref{eq:omega}--%
-\eqref{eq:curvloss} are taken from the implementation; the second-derivative basis is built
-via the de Boor formula.)
-
-\paragraph{Why it is not weight decay.} Weight decay penalises $\|W\|^2=W^\top I W$ --- it
-shrinks \emph{everything}, including a useful steep-but-straight edge. Curvature penalises
-$W^\top\Omega W$, and $\Omega$ has the straight lines in its null space, so a steep straight
-edge costs \emph{zero}. Curvature thus removes unnecessary \emph{wiggle} while leaving useful
-\emph{slope} intact (Figure~\ref{fig:curvint}). A plain network has no edge curves to smooth;
-its only analogous control is extra weight decay, which is the fair MLP-side comparison in E4.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=7.5cm,height=4cm,xlabel={input},ylabel={edge output},ticks=none,
-  domain=-2:2,samples=100,legend style={font=\footnotesize,at={(0.5,-0.3)},anchor=north,legend columns=2}]
-  \addplot[plainc,thick] {0.45*x+0.42*sin(deg(3.0*x))};
-  \addplot[splinec,very thick] {0.5*x};
-  \legend{wiggly edge (high curvature), smoother edge after penalty}
-\end{axis}
-\end{tikzpicture}
-\caption{Curvature intuition. The penalty pushes a wiggly edge (red) toward a smoother one
-(blue) \emph{without} forcing it flat: the useful overall slope is preserved while the
-unnecessary wiggle is reduced. \emph{Takeaway: curvature controls bending, not size --- which
-is why it differs from weight decay.}}
-\label{fig:curvint}
-\end{figure}
-
-\paragraph{Where the idea came from, and where it is tested.} The line reaches curvature
-\emph{by reasoning}, not by guessing: E3 finds the spline encoder is markedly more invariant
-to the augmentation, and E2/E3 attribute that invariance, on dense data, to the
-\emph{learnable depth}. If invariance is produced by the \emph{shape} of the learned edges,
-the natural lever is a knob on that shape --- curvature. We therefore test it on the
-depth-driven dataset \textbf{mediamill}, and carry the interface-driven \textbf{bibtex} as a
-contrast where curvature should do little (Section~\ref{sec:e4}). We do \emph{not} claim
-curvature helps universally.
-
-%======================================================================
-\section{The Experimental Line E0--E6}\label{sec:line}
-%======================================================================
-
-The study is a single chain in which each step decides the next (Figure~\ref{fig:roadmap}).
-All runs share a fixed protocol; results come in two tiers: \emph{spec} (25 epochs, 3 seeds;
-the working tier) and \emph{full} (100 epochs, 5 seeds; used to confirm the decisive steps,
-Section~\ref{sec:promotion}). Significance is a one-sided paired seed-bootstrap probability
-$p$ that a margin is $\le 0$.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[font=\footnotesize,node distance=3mm,
-  s/.style={draw,rounded corners,minimum width=22mm,minimum height=11mm,align=center,fill=black!4},
-  arr/.style={-{Latex[length=2.4mm]},thick}]
+\begin{tikzpicture}[font=\footnotesize,node distance=2.6mm,
+  s/.style={draw,rounded corners,minimum width=20mm,minimum height=11mm,align=center,fill=black!4},
+  arr/.style={-{Latex[length=2.2mm]},thick}]
   \node[s] (e0) {\textbf{E0}\\setup \&\\parity};
   \node[s,right=of e0] (e1) {\textbf{E1}\\premise:\\is there a win?};
-  \node[s,right=of e1] (e2) {\textbf{E2}\\localization:\\where from?};
+  \node[s,right=of e1] (e2) {\textbf{E2}\\where\\from?};
   \node[s,right=of e2] (e3) {\textbf{E3}\\geometry:\\what changes?};
-  \node[s,below=8mm of e3] (e4) {\textbf{E4}\\exploit:\\curvature};
+  \node[s,below=7mm of e3] (e4) {\textbf{E4}\\exploit:\\curvature};
   \node[s,left=of e4] (e5) {\textbf{E5}\\corruption\\operator};
-  \node[s,left=of e5] (e6) {\textbf{E6}\\generalize:\\when?};
-  \node[s,left=of e6,fill=splinec!12] (cc) {\textbf{Conclusion}\\+ full-tier\\promotion};
-  \draw[arr] (e0)--(e1); \draw[arr] (e1)--(e2); \draw[arr] (e2)--(e3);
-  \draw[arr] (e3)--(e4); \draw[arr] (e4)--(e5); \draw[arr] (e5)--(e6); \draw[arr] (e6)--(cc);
+  \node[s,left=of e5] (e6) {\textbf{E6}\\generalise:\\when?};
+  \node[s,left=of e6,fill=splinec!12] (cc) {\textbf{conclusion}\\+ full-tier\\promotion};
+  \draw[arr] (e0)--(e1);\draw[arr](e1)--(e2);\draw[arr](e2)--(e3);
+  \draw[arr] (e3)--(e4);\draw[arr](e4)--(e5);\draw[arr](e5)--(e6);\draw[arr](e6)--(cc);
 \end{tikzpicture}
-\caption{The roadmap. Each box's result determines the next question: a win (E1) leads to
-``where from'' (E2), which leads to ``what geometry'' (E3), which motivates the curvature
-exploit (E4), whose mechanism prompts the corruption test (E5), and finally the
-generalisation question (E6). \emph{Takeaway: this is one argument, not a bag of experiments.}}
+\caption{The roadmap. Each box's result determines the next question. \emph{Takeaway: this is
+one argument, not a bag of experiments.}}
 \label{fig:roadmap}
 \end{figure}
 
@@ -520,12 +360,12 @@ generalisation question (E6). \emph{Takeaway: this is one argument, not a bag of
 \subsection{E0 --- Setup}\label{sec:e0}
 %----------------------------------------------------------------------
 E0 fixes the ground rather than testing a hypothesis: the framework
-(Section~\ref{sec:framework}), the three parameter-matched encoders (Section~\ref{sec:kan}),
-the datasets (Section~\ref{sec:data}), the metric (\auroc), the seed protocol, and the two
-tiers. The key fairness device is \textbf{parameter parity}: because a spline edge holds nine
-numbers and a plain edge one, the \plain{} and \basis{} encoders have their hidden width
-solved \emph{per dataset} so all three totals match (Table~\ref{tab:parity}). A spline win can
-then never be a "bigger model" win.
+(Section~\ref{sec:framework}), the three parameter-matched encoders (introduced fully in
+Section~\ref{sec:archprimer}), the datasets (Section~\ref{sec:data}), the metric (\auroc), the
+seed protocol, and the two tiers. The key fairness device is \textbf{parameter parity}:
+because a spline edge holds nine numbers and a plain edge one, the \plainn{} and \basisn{}
+encoders have their hidden width solved \emph{per dataset} so all three totals match
+(Table~\ref{tab:parity}). A spline win can then never be a ``bigger model'' win.
 
 \begin{table}[h]
 \centering\small
@@ -534,7 +374,7 @@ then never be a "bigger model" win.
 \label{tab:parity}
 \begin{tabular}{lrrrr}
 \toprule
-dataset & \spline{} params & \plain{} params & \basis{} params & max deviation \\
+dataset & \splinen{} params & \plainn{} params & \basisn{} params & max deviation \\
 \midrule
 yeast     & 339{,}840  & 339{,}912  & 339{,}968  & 0.04\% \\
 scene     & 559{,}872  & 559{,}976  & 560{,}609  & 0.13\% \\
@@ -555,263 +395,536 @@ edges actually beat a matched plain encoder at all.
 %----------------------------------------------------------------------
 \subsection{E1 --- Premise: is there an advantage?}\label{sec:e1}
 %----------------------------------------------------------------------
-\textbf{Question.} Does \spline{} beat \plain{} under identical contrastive training?
-\textbf{Method.} Train both arms on the five core datasets (spec tier), freeze, linear-probe.
-Everything but the encoder is held fixed and parameters are matched (E0).
+\textbf{Question.} Does \splinen{} beat \plainn{} under identical contrastive training?
+\textbf{Method.} Train both arms on the five core datasets (spec tier), freeze, linear-probe;
+everything but the encoder is held fixed and parameters are matched (E0).
 
 \begin{table}[h]
 \centering\small
-\caption{E1 premise (spec tier). Margin is \spline{}$-$\plain{} in \auroc{}; $p$ is the
-paired seed-bootstrap probability the margin is $\le 0$. \emph{Takeaway: the spline encoder
-wins on 4/5, and the wins are largest exactly on the two datasets with the most labels.}}
+\caption{E1 premise (spec tier). Margin is \splinen{}$-$\plainn{}; $p$ is the paired
+seed-bootstrap probability the margin is $\le 0$. Best per row in bold. \emph{Takeaway: the
+spline encoder wins on 4/5, and the wins are largest exactly on the two datasets with the most
+labels.}}
 \label{tab:e1}
 \begin{tabular}{lrrrrr}
 \toprule
-dataset & labels & \plain{} & \spline{} & margin & $p$ \\
+dataset & labels & \plainn{} \auroc{} \up & \splinen{} \auroc{} \up & margin \up & $p$ \\
 \midrule
-yeast     & 14  & 0.6979 & 0.6861 & $-0.0118$ & 1.000 \\
-scene     & 6   & 0.9361 & 0.9384 & $+0.0023$ & 0.000 \\
-emotions  & 6   & 0.8195 & 0.8330 & $+0.0136$ & 0.039 \\
-mediamill & 101 & 0.7588 & 0.7815 & $+0.0227$ & 0.000 \\
-bibtex    & 159 & 0.8454 & 0.8994 & $+0.0540$ & 0.000 \\
+yeast     & 14  & \textbf{0.6979} & 0.6861 & $-0.0118$ & 1.000 \\
+scene     & 6   & 0.9361 & \textbf{0.9384} & $+0.0023$ & $<0.001$ \\
+emotions  & 6   & 0.8195 & \textbf{0.8330} & $+0.0136$ & 0.039 \\
+mediamill & 101 & 0.7588 & \textbf{0.7815} & $+0.0227$ & $<0.001$ \\
+bibtex    & 159 & 0.8454 & \textbf{0.8994} & $+0.0540$ & $<0.001$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Result in plain English.} The spline encoder is better on four of five datasets, and
-the margins are clean (low $p$) on scene, emotions, mediamill and bibtex. The wins are
-biggest on bibtex ($+5.4$ points, 159 labels) and mediamill ($+2.3$ points, 101 labels), and
-\textbf{yeast is a genuine loss}. \textbf{Decision:} the premise holds (rule: win on
-$\ge 3/5$), so we continue --- but the yeast loss already warns that the claim cannot be
-universal.
+\textbf{Result in plain English.} The spline encoder is better on four of five datasets, with
+clean margins on scene, emotions, mediamill and bibtex. The wins are biggest on bibtex
+($+5.4$ points, 159 labels) and mediamill ($+2.3$ points, 101 labels), and \textbf{yeast is a
+loss}. \textbf{Decision:} the premise holds (rule: win on $\ge 3/5$), so we continue --- but
+the yeast loss already signals the claim is unlikely to be universal.
 
-\noindent\emph{Transition.} E1 showed a win, but not the reason. The spline differs from the
-plain encoder in both a fixed-basis interface and learnable spline depth; E2 separates them.
+\noindent\emph{Transition.} E1 showed that the spline encoder can win, but it did not explain
+why. The spline differs from the plain encoder in both a fixed-basis interface and learnable
+spline depth; E2 introduces a control arm to split the win into those two components. We first
+explain the three architectures in detail.
+
+%----------------------------------------------------------------------
+\subsection{Architecture Primer: Plain vs Basis vs Spline}\label{sec:archprimer}
+%----------------------------------------------------------------------
+Every comparison uses three parameter-matched encoders (Figure~\ref{fig:arch}).
+
+\paragraph{Plain encoder.} \(x \to \text{ordinary MLP layers} \to h.\) Each edge is one scalar
+weight, followed by a fixed activation. The network can scale and mix features, but an
+individual edge cannot learn its own input--output curve.
+
+\paragraph{Basis encoder.} \(x \to \text{fixed spline-basis expansion } e(x) \to
+\text{ordinary MLP layers} \to h.\) Each original feature is expanded into fixed basis
+channels $e(x)=\mathrm{concat}_p[\mathrm{SiLU}(x_p),B_1(x_p),\dots,B_{8}(x_p)]$ before any
+mixing. This gives a richer input \emph{interface} but no learnable spline curves through
+depth. We are careful with wording: the basis arm \emph{isolates the fixed input
+spline-basis interface contribution while removing learnable spline depth} --- it does not
+``exactly isolate the whole spline effect''.
+
+\paragraph{Spline / KAN encoder.} \(x \to \text{learnable spline-edge layers} \to h.\) Each
+edge is a learnable 1-D function, represented by B-spline coefficients plus a residual/base
+path. This provides \emph{both} (i) the spline feature-interface effect and (ii) the learnable
+spline-depth effect.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  b/.style={draw,rounded corners,minimum width=22mm,minimum height=7mm,align=center},
+  arr/.style={-{Latex[length=2mm]}},node distance=4mm]
+  \node[b,fill=plainc!12] (p1) {feature value $x_p$};
+  \node[b,below=of p1] (p2) {$\times$ scalar weight};
+  \node[b,below=of p2] (p3) {MLP $\to h$};
+  \draw[arr](p1)--(p2);\draw[arr](p2)--(p3);
+  \node[above=2mm of p1,plainc]{\textbf{plain}};
+  \node[b,fill=basisc!12,right=20mm of p1] (b1) {feature value $x_p$};
+  \node[b,below=of b1] (b2) {fixed basis bumps\\$e(x_p)$};
+  \node[b,below=of b2] (b3) {MLP $\to h$};
+  \draw[arr](b1)--(b2);\draw[arr](b2)--(b3);
+  \node[above=2mm of b1,basisc]{\textbf{basis}};
+  \node[b,fill=splinec!12,right=20mm of b1] (s1) {feature value $x_p$};
+  \node[b,below=of s1] (s2) {learned edge curve\\$\phi(x_p)$};
+  \node[b,below=of s2] (s3) {next layer $\to h$};
+  \draw[arr](s1)--(s2);\draw[arr](s2)--(s3);
+  \node[above=2mm of s1,splinec]{\textbf{spline}};
+\end{tikzpicture}
+\caption{The three encoders side by side. \plainn{} multiplies each feature by a single
+weight; \basisn{} expands each feature through \emph{fixed} basis bumps then mixes; \splinen{}
+sends each feature through a \emph{learned} curve and composes such curves through depth.
+\emph{Takeaway: comparing \basisn{} to \splinen{} separates ``the fixed interface helped''
+from ``the learnable depth helped''.}}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=4.4cm,xlabel={input value $t$},ticks=none,
+  domain=-2:2,samples=80,clip=false,
+  legend style={font=\footnotesize,at={(0.5,-0.30)},anchor=north,legend columns=2}]
+  \addplot[gray,thin] {exp(-6*(x+1.3)^2)};
+  \addplot[gray,thin] {exp(-6*(x+0.4)^2)};
+  \addplot[gray,thin] {exp(-6*(x-0.5)^2)};
+  \addplot[gray,thin] {exp(-6*(x-1.3)^2)};
+  \addplot[splinec,very thick] {0.9*exp(-6*(x+1.3)^2)+0.2*exp(-6*(x+0.4)^2)
+     +0.8*exp(-6*(x-0.5)^2)+0.35*exp(-6*(x-1.3)^2)};
+  \legend{local B-spline bumps $B_c$, learned edge $=\sum_c W_c B_c$}
+\end{axis}
+\end{tikzpicture}
+\caption{B-spline basis (grey) and a learned edge (blue). Each bump has \emph{local support}
+(non-zero only near its grid cell), so changing one coefficient changes the curve only
+locally; the weighted sum is a smooth cubic curve. \emph{Takeaway: a few coefficients describe
+a flexible smooth shape, and equal coefficients give a straight line --- the simple special
+case.}}
+\label{fig:bspline}
+\end{figure}
+
+\paragraph{Why spline curves could help multi-label representations.} A learnable smooth curve
+can \emph{flatten} the input directions that the augmentation perturbs while keeping the
+directions that carry label information steep. A single-weight edge cannot shape itself that
+way, and the fixed expansion has no learnable shape at all. More, more augmentation-robust
+directions is exactly what a many-label probe needs --- the hypothesis the line below tests
+and then bounds.
 
 %----------------------------------------------------------------------
 \subsection{E2 --- Localization: where does the advantage come from?}\label{sec:e2}
 %----------------------------------------------------------------------
 \textbf{Question.} Is the advantage the spline \emph{interface} or the learnable spline
-\emph{depth}? \textbf{Method.} Add the \basis{} arm (Figure~\ref{fig:arch}) under the
-identical protocol, and compute the \emph{interface share}
-$(\basis{}-\plain{})/(\spline{}-\plain{})$: $\approx 1$ means the fixed interface explains the
-whole advantage; $\approx 0$ means learnable depth does.
+\emph{depth}? \textbf{Method.} Add the \basisn{} arm under the identical protocol and compute
+the \emph{interface share} $(\basisn{}-\plainn{})/(\splinen{}-\plainn{})$: a value near $1$
+means the fixed interface explains most of the spline advantage; near $0$ means learnable
+spline depth is responsible.
 
 \begin{table}[h]
 \centering\small
-\caption{E2 localization (spec tier). \emph{Takeaway: the advantage has two sources ---
-mostly the fixed interface on bibtex/scene/emotions, but mostly learnable depth on mediamill
-(interface explains only $24\%$).}}
+\caption{E2 localization (spec tier), \auroc{} \up. Best per row in bold. \emph{Takeaway: the
+advantage has two sources --- mostly the fixed interface on bibtex/scene/emotions, but mostly
+learnable depth on mediamill (interface explains only $24\%$).}}
 \label{tab:e2}
 \begin{tabular}{lrrrll}
 \toprule
-dataset & \plain{} & \basis{} & \spline{} & interface share & reading \\
+dataset & \plainn{} & \basisn{} & \splinen{} & interface share & reading \\
 \midrule
-yeast     & 0.6979 & 0.6947 & 0.6861 & --- (spline loses) & n/a \\
-scene     & 0.9361 & 0.9397 & 0.9384 & 1.57 (basis best) & interface \\
-emotions  & 0.8195 & 0.8294 & 0.8330 & 0.73 & mostly interface \\
-mediamill & 0.7588 & 0.7642 & 0.7815 & \textbf{0.24} & \textbf{depth} \\
-bibtex    & 0.8454 & 0.8969 & 0.8994 & 0.95 & interface \\
+yeast     & \textbf{0.6979} & 0.6947 & 0.6861 & --- (spline loses) & treat with care \\
+scene     & 0.9361 & \textbf{0.9397} & 0.9384 & 1.57 (basis best) & interface \\
+emotions  & 0.8195 & 0.8294 & \textbf{0.8330} & 0.73 & mostly interface \\
+mediamill & 0.7588 & 0.7642 & \textbf{0.7815} & \textbf{0.24} & \textbf{depth} \\
+bibtex    & 0.8454 & 0.8969 & \textbf{0.8994} & 0.95 & interface \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \textbf{Result in plain English.} On bibtex, scene and emotions the fixed interface alone
-reproduces most (or all) of the gain --- on scene the \basis{} arm is even the best of the
-three. These are \emph{interface-driven}. On mediamill the interface explains only a quarter
-of the gap; the rest needs the learnable spline depth --- it is \emph{depth-driven}. (yeast is
-excluded because the spline loses there.) Intuitively, binary/sparse data mostly benefits from
-re-embedding each 0/1 into a richer vector (the interface), whereas dense continuous data
-benefits from the \emph{shapes} of the learned curves and how they compose (depth).
-\textbf{Decision:} the exploitation step must act on the \emph{depth} mechanism and be tested
-on \textbf{mediamill}, with bibtex as an interface-driven contrast. A practical side-finding:
-on interface-driven data the parameter-free \basis{} expansion is a free upgrade for an
-ordinary network.
+reproduces most (or all) of the gain --- on scene the \basisn{} arm is even the best of the
+three; these are \emph{interface-driven}. On mediamill the interface explains only a quarter
+of the gap and the rest needs the learnable spline depth; it is \emph{depth-driven}. We treat
+\textbf{yeast} carefully: the spline \emph{loses} there, so the interface share (a ratio whose
+denominator is negative) is not meaningful and we do not interpret it. Intuitively,
+binary/sparse data mostly benefits from re-embedding each $0/1$ into a richer vector (the
+interface), whereas dense continuous data benefits from the \emph{shapes} of the learned
+curves and how they compose (depth). \textbf{Decision:} the exploitation step must act on the
+\emph{depth} mechanism and be tested on \textbf{mediamill}, with bibtex as an interface-driven
+contrast. A practical side-finding: on interface-driven data the parameter-free \basisn{}
+expansion is a free upgrade for an ordinary network.
 
 \noindent\emph{Transition.} What is structurally different about the depth-driven
-representation? E3 measures its geometry.
+representation? E3 measures its geometry --- but first we define the three geometry metrics.
+
+%----------------------------------------------------------------------
+\subsection{Geometry Primer: Alignment, Uniformity, Effective Rank}\label{sec:geomprimer}
+%----------------------------------------------------------------------
+All three are read off the frozen representation $h$ and are \emph{diagnostics}, not training
+objectives.
+\begin{itemize}
+  \item \textbf{Alignment} \dn{}: the average distance between the two augmented views of the
+    \emph{same} row. \emph{Lower is better}: it means the encoder maps both views to nearly
+    the same place, i.e.\ it is more invariant to the corruption.
+  \item \textbf{Uniformity} \dn{}: how evenly the representations spread over the unit sphere
+    (a log-of-average-Gaussian-potential score). \emph{Lower (more negative) is better}: it
+    means representations are more spread out and less clumped.
+  \item \textbf{Effective rank} \up{}: roughly how many independent directions the
+    representation uses. \emph{Higher is better}: it means less dimensional collapse and more
+    capacity for a many-label probe.
+\end{itemize}
+A subtlety we will see in E3 is that these can point in \emph{different} directions for the
+same encoder, so no single one tells the whole story.
 
 %----------------------------------------------------------------------
 \subsection{E3 --- Geometry: what changes in the representation?}\label{sec:e3}
 %----------------------------------------------------------------------
-\textbf{Question.} Which geometric property moves together with the probe advantage?
-\textbf{Method.} Read alignment, uniformity and effective rank off the E1/E2 runs.
+\textbf{Question.} Which geometric property moves together with the probe advantage, and is it
+produced by the interface or by depth? \textbf{Method.} Read alignment, uniformity and
+effective rank for \emph{all three} arms off the E1/E2 runs (Table~\ref{tab:e3}).
 
 \begin{table}[h]
 \centering\small
-\caption{E3 geometry (spec tier). Alignment is shown for all three arms (lower = more
-view-invariant); uniformity and effective rank are for \spline{}. \emph{Takeaway: the spline
-encoder is much more invariant everywhere, and on the depth-driven mediamill the \basis{} arm
-stays plain-like --- so the invariance is built by learnable depth, not the interface.}}
-\label{tab:e3}
-\begin{tabular}{lrrrrr}
+\begin{minipage}[t]{0.32\linewidth}\centering
+\caption*{\textbf{Alignment} \dn}
+\begin{tabular}{lrrr}
 \toprule
-dataset & align \plain{} & align \basis{} & align \spline{} & uniformity (\spline{}) & eff.\ rank (\spline{}) \\
+ds & \plainn & \basisn & \splinen \\
 \midrule
-yeast     & 0.172 & 0.192 & 0.088 & $-1.76$ & 67.2 \\
-scene     & 0.120 & 0.108 & 0.062 & $-2.10$ & 59.9 \\
-emotions  & 0.172 & 0.253 & 0.151 & $-2.01$ & 57.1 \\
-mediamill & 0.130 & 0.109 & 0.059 & $-2.61$ & 41.6 \\
-bibtex    & 0.176 & 0.083 & 0.043 & $-2.07$ & 54.4 \\
+yeast & 0.172 & 0.192 & \textbf{0.088} \\
+scene & 0.120 & 0.108 & \textbf{0.062} \\
+emot. & 0.172 & 0.253 & \textbf{0.151} \\
+media & 0.130 & 0.109 & \textbf{0.059} \\
+bibtex& 0.176 & 0.083 & \textbf{0.043} \\
 \bottomrule
 \end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}\centering
+\caption*{\textbf{Uniformity} \dn}
+\begin{tabular}{lrrr}
+\toprule
+ds & \plainn & \basisn & \splinen \\
+\midrule
+yeast & \textbf{-3.22} & -3.34 & -1.76 \\
+scene & \textbf{-3.33} & -3.20 & -2.10 \\
+emot. & -2.65 & \textbf{-2.93} & -2.01 \\
+media & -3.07 & \textbf{-3.28} & -2.61 \\
+bibtex& \textbf{-3.33} & -2.80 & -2.07 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}\centering
+\caption*{\textbf{Eff.\ rank} \up}
+\begin{tabular}{lrrr}
+\toprule
+ds & \plainn & \basisn & \splinen \\
+\midrule
+yeast & 49.6 & 64.5 & \textbf{67.2} \\
+scene & 47.8 & 53.6 & \textbf{59.9} \\
+emot. & 32.8 & 52.3 & \textbf{57.1} \\
+media & 23.1 & \textbf{42.6} & 41.6 \\
+bibtex& \textbf{68.5} & 38.2 & 54.4 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{E3 geometry by arm (spec tier; best per row bold). \emph{Takeaway: the spline encoder
+is much more view-invariant (lowest alignment) on every dataset, but it is \textbf{less}
+uniform than the plain encoder, and its effective rank is higher on 4/5 (lower on bibtex) ---
+so the spline reaches a distinct operating point rather than being uniformly ``better''.}}
+\label{tab:e3}
 \end{table}
 
-\textbf{Result in plain English.} On every dataset the spline encoder's two views land much
-closer together (alignment roughly halved: mediamill $0.059$ vs $0.130$) --- it is more
-invariant to the augmentation, and the probe advantage tracks this. On the depth-driven
-mediamill the \basis{} arm sits at plain-like alignment ($0.109$ vs plain $0.130$), confirming
-that the strong invariance there comes from the \emph{learnable depth}, not the interface.
-\textbf{Decision:} since the invariance is produced by the \emph{shape} of the learned edges
-through depth, push directly on that shape --- which motivates curvature.
+\textbf{Result in plain English.} The clearest, most consistent signal is alignment: the
+spline encoder's two views land much closer together on \emph{every} dataset (e.g.\ mediamill
+$0.059$ vs plain $0.130$), and the probe advantage tracks this. But the picture is not
+``spline has better geometry everywhere'': its \emph{uniformity is worse} (less negative) than
+the plain encoder on all five datasets, so the spline \emph{trades} uniformity for alignment
+--- it sits at a different operating point. Effective rank mostly supports less collapse
+(spline highest on 4/5) but \emph{complicates} the story on bibtex, where the plain encoder
+has the highest rank. Crucially for the next step, on the depth-driven \textbf{mediamill} the
+\basisn{} arm's alignment ($0.109$) stays close to \plainn{} ($0.130$) while \splinen{} is far
+lower ($0.059$): the strong invariance there comes from the \emph{learnable depth}, not the
+interface. \textbf{Decision:} since invariance is produced by the \emph{shape} of the learned
+edges through depth, push directly on that shape --- which motivates curvature.
 
 \noindent\emph{Transition.} If learned edge shapes create invariance, a knob on edge shape
-should be exploitable. E4 introduces curvature.
+should be exploitable. We first define curvature and the regularizers compared in E4.
 
 %----------------------------------------------------------------------
-\subsection{E4 --- Exploitation: the curvature knob}\label{sec:e4}
+\subsection{Curvature Primer: Curvature, \texorpdfstring{\lc}{lambdaC}, Weight Decay, and \texorpdfstring{$\delta$}{delta}}\label{sec:curvprimer}
 %----------------------------------------------------------------------
-\textbf{Question.} (a) Does curvature help \spline{} at the same encoder? (b) Does the
-conventional control (extra weight decay) reproduce it on \plain{}? (c) Does the best spline
-\emph{system} beat the best plain \emph{system} at parity? \textbf{Method.} Sweep the spline
-curvature strength $\lambda_C$ and a matched plain extra-weight-decay $\delta$ on the
-depth-driven \textbf{mediamill}; carry \textbf{bibtex} as an interface-driven contrast.
+\paragraph{Curvature.} Curvature measures how much a learned spline edge \emph{bends}. A
+straight line has low/zero curvature regardless of how steep it is; a wiggly curve has high
+curvature. Formally, the bending energy of a 1-D function $s$ is $\int (s''(t))^2\,dt$. For a
+B-spline edge $s(t)=\sum_c W_c B_c(t)$ this is exactly a quadratic form in the coefficients,
+\begin{equation}
+\int_a^b (s''(t))^2\,dt = W^\top \Omega\, W,\qquad
+\Omega_{cd}=\int_a^b B_c''(t)\,B_d''(t)\,dt ,
+\label{eq:omega}
+\end{equation}
+where $\Omega$ is a small fixed matrix per layer (symmetric, positive semi-definite,
+band-diagonal). Verified against the implementation: $\Omega$ is \emph{explicitly} built once
+per layer (the second-derivative basis via the de Boor formula), the penalty uses \emph{only}
+the spline coefficients $W$ (the residual/base path is \emph{excluded}), and it is the
+\emph{mean over edges} of the per-edge energy, summed over the encoder and head spline layers:
+\begin{equation}
+\mathcal{L}_{\text{curv}}=\frac{1}{n_{\text{edges}}}\sum_{\text{layers}}\sum_{o,i}
+ W_{o,i}^\top \Omega\, W_{o,i},\qquad
+\mathcal{L}=\mathcal{L}_{\text{NT-Xent}}+\lc\,\mathcal{L}_{\text{curv}} .
+\label{eq:curvloss}
+\end{equation}
+The curvature penalty discourages unnecessary wiggle in the learned edge functions.
+
+\paragraph{\lc{} (curvature strength).} \lc{} is the weight of the curvature penalty added to
+the spline objective in Eq.~\eqref{eq:curvloss}. $\lc=0$ recovers the plain spline model
+exactly. The sweep uses $\lc\in\{0,1,3,10,30,100\}$; these are \emph{grid strengths chosen for
+the sweep}, not directly interpretable units. Practically, $0$ = baseline; $1$ = very weak;
+$3$ = weak/moderate; $10$ = moderate; $30$ = strong; $100$ = very strong smoothing pressure on
+the spline edges. \lc{} is selected on the validation probe.
+
+\paragraph{Weight decay (the MLP-side control).} Weight decay is the ordinary neural-network
+regularizer that penalises large weights, $\|W\|^2=W^\top I W$, shrinking parameters toward
+zero. A plain MLP has no learned edge curve, so it has no curvature to penalise; its closest
+conventional smoothness control is \emph{extra weight decay}. This is why weight decay is the
+fair plain-side comparison: it is the analogous experimental knob, even though it is not the
+same mathematical penalty (curvature penalises \emph{bending}; weight decay penalises
+\emph{size}, and $\Omega$ --- unlike $I$ --- has straight lines in its null space, so a steep
+straight edge costs zero curvature).
+
+\paragraph{$\delta$ (extra weight decay strength).} $\delta$ is the extra weight decay added to
+the plain arm. $\delta=0$ is the original plain baseline; the sweep uses
+$\delta\in\{0,1,3,10\}$ for increasingly strong shrinkage. \textbf{In short:} \lc{} applies to
+spline curvature and $\delta$ to plain weight decay; they are \emph{not} the same penalty, and
+the values $0,1,3,10(,30,100)$ are sweep-grid strengths, not AUROC values.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=8cm,height=4cm,xlabel={input},ylabel={edge output},ticks=none,
+  domain=-2:2,samples=100,legend style={font=\footnotesize,at={(0.5,-0.32)},anchor=north,legend columns=2}]
+  \addplot[plainc,thick] {0.45*x+0.42*sin(deg(3.0*x))};
+  \addplot[splinec,very thick] {0.5*x};
+  \legend{wiggly edge (high curvature), smoother edge after penalty}
+\end{axis}
+\end{tikzpicture}
+\caption{Curvature intuition. The penalty pushes a wiggly edge (red) toward a smoother one
+(blue) \emph{without} forcing it flat: the useful overall slope is preserved while the
+unnecessary wiggle is reduced. \emph{Takeaway: curvature controls bending, not size --- which
+is why it differs from weight decay.}}
+\label{fig:curvint}
+\end{figure}
+
+%----------------------------------------------------------------------
+\subsection{E4 --- Curvature Exploitation}\label{sec:e4}
+%----------------------------------------------------------------------
+\textbf{Question.} (a) Does curvature help \splinen{} at the same encoder? (b) Does the
+conventional control (extra weight decay) reproduce it on \plainn{}? (c) Does the best spline
+\emph{system} beat the best plain \emph{system} at parity? \textbf{Method.} Sweep \lc{} (spline)
+and a matched $\delta$ (plain) on the depth-driven \textbf{mediamill}; carry \textbf{bibtex} as
+an interface-driven contrast. \lc{} is selected on validation, so validation \auroc{} is shown
+for both arms.
 
 \begin{table}[h]
 \centering\small
-\caption{E4 on mediamill (spec tier). Left: the spline curvature response. Right: the plain
-weight-decay control. \emph{Takeaway: curvature improves the spline arm to an interior
-optimum near $\lambda_C\!=\!30$ ($+1.7$ points), while extra weight decay only \emph{hurts}
-the plain arm.}}
-\label{tab:e4}
-\begin{tabular}{rrrr@{\hskip 2cm}rrr}
+\begin{minipage}[t]{0.49\linewidth}\centering
+\caption*{\splinen{} $+$ curvature \lc{} (mediamill)}
+\begin{tabular}{rrrr}
 \toprule
-\multicolumn{4}{l}{\spline{} + curvature $\lambda_C$} & \multicolumn{3}{l}{\plain{} + extra weight decay $\delta$} \\
-\cmidrule(r){1-4}\cmidrule(l){5-7}
-$\lambda_C$ & val & test & $\Delta$test & $\delta$ & test & $\Delta$test \\
+\lc{} & val \up & test \up & $\Delta$test \\
 \midrule
-0   & 0.7988 & 0.7815 & ---        & 0  & 0.7588 & --- \\
-1   & 0.8049 & 0.7877 & $+0.0062$  & 1  & 0.7410 & $-0.0179$ \\
-3   & 0.8067 & 0.7907 & $+0.0092$  & 3  & 0.7390 & $-0.0198$ \\
-10  & 0.8101 & 0.7951 & $+0.0136$  & 10 & 0.7358 & $-0.0230$ \\
-\textbf{30}  & \textbf{0.8135} & \textbf{0.7989} & $\mathbf{+0.0174}$ & & & \\
-100 & 0.8138 & 0.7973 & $+0.0158$  & & & \\
+0   & 0.7988 & 0.7815 & --- \\
+1   & 0.8049 & 0.7877 & $+0.0062$ \\
+3   & 0.8067 & 0.7907 & $+0.0092$ \\
+10  & 0.8101 & 0.7951 & $+0.0136$ \\
+\textbf{30}  & \textbf{0.8135} & \textbf{0.7989} & $\mathbf{+0.0174}$ \\
+100 & 0.8138 & 0.7973 & $+0.0158$ \\
 \bottomrule
 \end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+\caption*{\plainn{} $+$ extra weight decay $\delta$ (mediamill)}
+\begin{tabular}{rrrr}
+\toprule
+$\delta$ & val \up & test \up & $\Delta$test \\
+\midrule
+0  & 0.7741 & 0.7588 & --- \\
+1  & 0.7561 & 0.7410 & $-0.0179$ \\
+3  & 0.7548 & 0.7390 & $-0.0198$ \\
+10 & 0.7504 & 0.7358 & $-0.0230$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{E4 on mediamill (spec tier). The grid values are \lc{} (curvature) for the spline arm
+and $\delta$ (extra weight decay) for the plain arm --- analogous sweeps, different penalties.
+\emph{Takeaway: curvature improves the spline arm to an interior optimum near $\lc=30$
+($+1.7$ points on test), while extra weight decay only hurts the plain arm.}}
+\label{tab:e4}
 \end{table}
 
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}
-\begin{semilogxaxis}[width=11cm,height=5cm,xlabel={regularizer strength
-  ($\lambda_C$ for spline, $\delta$ for plain; leftmost point $=0$, drawn at $0.3$)},
-  ylabel={mediamill test \auroc},
+\begin{axis}[width=11cm,height=5cm,symbolic x coords={0,1,3,10,30,100},xtick=data,
+  xlabel={regularizer grid value (\lc{} for spline; $\delta$ for plain)},
+  ylabel={mediamill test \auroc{} \up},
   legend style={font=\footnotesize,at={(0.98,0.5)},anchor=east},
-  xtick={0.3,1,3,10,30,100},xticklabels={0,1,3,10,30,100},
   ymin=0.73,ymax=0.81,grid=both,grid style={black!10}]
   \addplot[splinec,very thick,mark=*] coordinates
-    {(0.3,0.7815)(1,0.7877)(3,0.7907)(10,0.7951)(30,0.7989)(100,0.7973)};
+    {(0,0.7815)(1,0.7877)(3,0.7907)(10,0.7951)(30,0.7989)(100,0.7973)};
   \addplot[plainc,very thick,mark=square*] coordinates
-    {(0.3,0.7588)(1,0.7410)(3,0.7390)(10,0.7358)};
-  \legend{spline $+$ curvature, plain $+$ weight decay}
-\end{semilogxaxis}
+    {(0,0.7588)(1,0.7410)(3,0.7390)(10,0.7358)};
+  \legend{spline $+$ curvature (\lc), plain $+$ weight decay ($\delta$)}
+\end{axis}
 \end{tikzpicture}
-\caption{The curvature response on mediamill (spec tier). The spline arm improves to an
-interior optimum near $\lambda_C=30$ then eases; the plain arm's analogous control only
-degrades. \emph{Takeaway: the gain is a real, well-behaved effect of curvature, and it is not
-something the conventional control can imitate on this dataset.}}
+\caption{Curvature vs weight-decay response on mediamill (spec tier). The x-axis is the
+\emph{categorical} sweep-grid value: for the spline arm it is \lc{}, for the plain arm it is
+$\delta$ --- analogous experimental sweeps but not the same mathematical penalty.
+\emph{Takeaway: the spline improves to an interior optimum near $\lc=30$; the plain arm's
+analogous control only degrades.}}
 \label{fig:curve}
 \end{figure}
 
 \textbf{Interface-driven contrast (bibtex).} Spline curvature is essentially flat (test
-$\Delta \approx 0$ up to $\lambda_C=30$, $+0.003$ at $100$); the plain arm's extra weight
-decay actually \emph{helps} here ($\delta=10$: $+0.029$), because the binary baseline was
-under-regularised, but the best plain system ($0.8748$) still trails the spline ($0.8994$).
+changes within $\pm0.002$ up to $\lc=30$, $+0.003$ at $\lc=100$); the plain arm's extra weight
+decay actually \emph{helps} here (its binary baseline was under-regularised), but the best
+plain system ($0.8748$) still trails the spline ($0.8994$).
 
 \textbf{Result in plain English.} (a) Yes --- curvature improves the spline arm monotonically
-to an interior optimum ($+1.7$ points), so the effect is genuine, not a boundary artefact;
-on bibtex it does nothing, exactly the contrast E2 predicted. (b) No --- on mediamill the
-conventional control \emph{hurts} the plain encoder (it has no edge shape to smooth, so
-weight decay just erases signal). (c) Yes --- the best spline system beats the best plain
-system at parity on both datasets. \textbf{Decision:} curvature is a real, depth-specific
-lever that the MLP analogue does not reproduce; proceed to ask whether the corruption operator
-itself is a spline-specific surface.
+to an interior optimum ($+1.7$ points), so the effect is genuine, not a boundary artefact; on
+bibtex it does nothing, exactly the contrast E2 predicted. (b) No --- on mediamill the
+conventional control \emph{hurts} the plain encoder (it has no edge shape to smooth, so weight
+decay just erases signal). (c) Yes --- the best spline system beats the best plain system at
+parity on both datasets. \textbf{Decision:} curvature is a real, depth-specific lever that the
+MLP analogue does not reproduce; proceed to ask whether the corruption operator itself is a
+spline-specific surface.
 
 \noindent\emph{Transition.} Since curvature changes how spline edges respond to corrupted
 views, the next question is whether the corruption operator itself is a design surface
-specific to the spline encoder.
+specific to the spline encoder. We first define the corruption channels.
 
 %----------------------------------------------------------------------
-\subsection{E5 --- The corruption operator}\label{sec:e5}
+\subsection{Corruption Operator Primer: Input, Resample, Contribution, and SCARF}\label{sec:corrprimer}
 %----------------------------------------------------------------------
-\textbf{Question.} Does the spline encoder respond differently to \emph{how} masking is
-applied, and does the advantage survive a different, standard corruption recipe?
-\textbf{Method.} Vary the masking channel: \emph{input} (set value to $0$), \emph{resample}
-(replace with another row's value), and \emph{contribution} (spline-only: replace the masked
-feature's learned edge-output by the batch-average edge-output --- an exact "feature absent"
-signal). Also run a corruption-only SCARF-style recipe. mediamill, spec tier.
+A \emph{corruption operator} $C(\cdot)$ is the rule that turns an original row $x$ into a
+perturbed view $x'$ (Figure~\ref{fig:corr}). In tabular contrastive learning this choice
+matters because there is no natural image-like crop or colour jitter.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,box/.style={draw,rounded corners,minimum height=7mm,minimum width=24mm,align=center},arr/.style={-{Latex[length=2mm]}},node distance=4mm]
+  \node[box] (x) {original row $x$};
+  \node[box,below=of x,fill=basisc!12] (c) {corruption operator $C(\cdot)$\\(input / resample / contribution)};
+  \node[box,below=of c] (v) {view $x'$ (or masked $h$)};
+  \node[box,below=of v,fill=splinec!12] (e) {encoder};
+  \draw[arr](x)--(c);\draw[arr](c)--(v);\draw[arr](v)--(e);
+\end{tikzpicture}
+\caption{A corruption operator turns a row into a view. E5 asks whether \emph{which} operator
+is used matters more for the spline encoder than for the plain one. \emph{Takeaway: on tables
+the corruption rule is a genuine design choice, not a given.}}
+\label{fig:corr}
+\end{figure}
+
+\begin{description}
+  \item[Input masking (plain, basis, spline).] Selected feature values are set to $0$. Risk:
+    $0$ may be a real feature value, so the model may confuse ``missing/corrupted'' with
+    ``actually zero''.
+  \item[Resample masking (plain, basis, spline).] Selected feature values are replaced with
+    values sampled from another row: the feature stays present but becomes deliberately wrong.
+  \item[Contribution masking (spline-only).] Instead of changing the raw input, the masked
+    feature's \emph{learned edge-output} is replaced with the batch-average edge-output. This
+    is spline-specific because a plain MLP does not expose learned per-feature edge functions
+    in the same way, so the operation is not naturally defined for it. Intuition: it tries to
+    say ``this feature is absent'' more honestly than setting it to zero.
+  \item[SCARF-style corruption.] Replace a large fraction of entries with values from random
+    rows and drop the mask/noise/mixup recipe entirely --- a standard, independent tabular-SSL
+    corruption used as a robustness check.
+\end{description}
+E5 therefore asks two distinct questions: (1) does the spline advantage \emph{survive} a
+different standard corruption recipe (SCARF)? and (2) is the spline \emph{more sensitive} than
+the plain model to \emph{how} corruption is applied (the channel)?
+
+%----------------------------------------------------------------------
+\subsection{E5 --- Corruption Operator}\label{sec:e5}
+%----------------------------------------------------------------------
+\textbf{Method.} Vary the masking channel on the spline arm and (where defined) the plain arm,
+and run the SCARF-style recipe for both. mediamill, spec tier.
 
 \begin{table}[h]
 \centering\small
-\caption{E5 (spec tier). Left: masking-channel spread per arm. Right: corruption-only
-(SCARF-style) recipe. \emph{Takeaway: the advantage clearly survives a different corruption
-recipe ($+3.4$ points), but at this tier a spline-specific channel \emph{sensitivity} is not
-established (the plain arm's spread is comparable).}}
-\label{tab:e5}
-\begin{tabular}{llll@{\hskip 1.5cm}lrr}
+\begin{minipage}[t]{0.56\linewidth}\centering
+\caption*{masking-channel test \auroc{} \up}
+\begin{tabular}{lrrr}
 \toprule
-\multicolumn{4}{l}{masking-channel test \auroc} & \multicolumn{3}{l}{corruption-only (SCARF)} \\
-\cmidrule(r){1-4}\cmidrule(l){5-7}
-arm & input & contribution & resample & arm & test & gap/$p$ \\
+arm & input & contribution & resample \\
 \midrule
-\spline{} & 0.7815 & 0.7876 & 0.7777 & \spline{} & 0.7393 & $+0.0342$ \\
-\plain{}  & 0.7588 & ---      & 0.7499 & \plain{}  & 0.7050 & $p\!=\!0.000$ \\
-spread    & \multicolumn{3}{l}{spline 0.0099 vs plain 0.0089} & & & \\
+\splinen{} & 0.7815 & \textbf{0.7876} & 0.7777 \\
+\plainn{}  & 0.7588 & --- (n/a) & 0.7499 \\
+\midrule
+\multicolumn{4}{l}{\footnotesize spread: spline $0.0099$ vs plain $0.0089$} \\
 \bottomrule
 \end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\centering
+\caption*{corruption-only (SCARF)}
+\begin{tabular}{lr}
+\toprule
+arm & test \up \\
+\midrule
+\splinen{} & \textbf{0.7393} \\
+\plainn{}  & 0.7050 \\
+\midrule
+gap & $+0.0342$ \\
+$p$ & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{E5 (spec tier). \emph{Takeaway: the advantage clearly survives a different corruption
+recipe ($+3.4$ points under SCARF), but at this tier a spline-specific channel
+\emph{sensitivity} is not established --- the plain arm's spread ($0.0089$) is comparable to
+the spline's ($0.0099$).}}
+\label{tab:e5}
 \end{table}
 
-\textbf{Result in plain English (honest).} The bankable result is robustness: under a
-completely different, standard corruption recipe the spline still beats the plain encoder by
-$+3.4$ points ($p\approx 0$), so the advantage is a property of the encoder, not of our
-specific augmentation. The contribution channel helped a little ($+0.6$ points) and lowered
-invariance, but we did \textbf{not} bank it: at 25 epochs it could be a training-efficiency
-effect a longer run absorbs. And the spline's channel spread ($0.0099$) is \emph{not} clearly
-larger than the plain arm's ($0.0089$), so a spline-specific corruption \emph{sensitivity} is
-\textbf{not established at spec tier}. \textbf{Decision:} bank the SCARF robustness; promote
-the open channel question to full tier (Section~\ref{sec:promotion}).
+\textbf{Result in plain English (honest).} The bankable spec-tier result is robustness: under
+a completely different, standard corruption recipe the spline still beats the plain encoder by
+$+3.4$ points ($p<0.001$), so the advantage is a property of the encoder, not of our specific
+augmentation. The contribution channel helped a little ($+0.6$ points) but we did \textbf{not}
+bank it: at 25 epochs it could be a training-efficiency effect a longer run absorbs. And the
+spline's channel spread ($0.0099$) is \emph{not} clearly larger than the plain arm's
+($0.0089$), so a spline-specific corruption \emph{sensitivity} is \textbf{not established at
+spec tier}. \textbf{Decision:} bank the SCARF robustness; promote the open channel question to
+full tier (Section~\ref{sec:promotion}), where the picture changes (the channel sensitivity
+asymmetry is confirmed, but contribution masking vanishes as a method).
 
-\noindent\emph{Transition.} E1--E5 explain the mechanism on the core datasets. E6 asks when
-the advantage appears more generally.
+\noindent\emph{Transition.} E1--E5 explain the mechanism on the core datasets. E6 asks when the
+advantage appears more generally.
 
 %----------------------------------------------------------------------
 \subsection{E6 --- Generalization: when does the advantage appear?}\label{sec:e6}
 %----------------------------------------------------------------------
-\textbf{Question.} What property predicts the advantage --- label count or feature type?
-\textbf{Method.} Repeat the three-arm comparison on four new datasets (enron, delicious,
-birds, image) chosen to break the confound between label count and feature type; combine with
-the core five and correlate label count with the spline$-$plain gap (Spearman, a rank
-correlation: $+1$ = perfectly increasing together, $0$ = unrelated).
+\textbf{Question.} What predicts the advantage --- label count or feature type?
+\textbf{Method.} Repeat the three-arm comparison on four new datasets (enron, delicious, birds,
+image) chosen to break the confound between label count and feature type; combine with the core
+five and correlate label count with the spline$-$plain gap (Spearman rank correlation: $+1$ =
+perfectly increasing together, $0$ = unrelated).
 
 \begin{table}[h]
 \centering\small
-\caption{E6 across all nine datasets (spec tier), sorted by label count. \emph{Takeaway:
-continuous low-label datasets show essentially no average gain; every high-label dataset
-(binary or continuous) wins --- the advantage tracks label count, not feature type.}}
+\caption{E6 across all nine datasets (spec tier), sorted by label count, \auroc{} \up.
+\emph{Takeaway: continuous low-label datasets show near-zero (sometimes negative) gaps; every
+high-label dataset, binary or continuous, shows a clear positive gap.}}
 \label{tab:e6}
 \begin{tabular}{lrlrrrrl}
 \toprule
-dataset & labels & type & \plain{} & \basis{} & \spline{} & gap & interface share \\
+dataset & labels & type & \plainn{} & \basisn{} & \splinen{} & gap \up & interface share \\
 \midrule
-image     & 5   & cont & 0.7901 & 0.7873 & 0.7818 & $-0.0084$ & --- \\
-scene     & 6   & cont & 0.9361 & 0.9397 & 0.9384 & $+0.0023$ & 1.57 \\
-emotions  & 6   & cont & 0.8195 & 0.8294 & 0.8330 & $+0.0136$ & 0.73 \\
-yeast     & 14  & cont & 0.6979 & 0.6947 & 0.6861 & $-0.0118$ & --- \\
-birds     & 19  & cont & 0.7878 & 0.8040 & 0.7906 & $+0.0028$ & 5.75 \\
-enron     & 53  & bin  & 0.6686 & 0.6827 & 0.7073 & $+0.0387$ & 0.36 \\
-mediamill & 101 & cont & 0.7588 & 0.7642 & 0.7815 & $+0.0227$ & 0.24 \\
-bibtex    & 159 & bin  & 0.8454 & 0.8969 & 0.8994 & $+0.0540$ & 0.95 \\
-delicious & 983 & bin  & 0.7056 & 0.7575 & 0.7786 & $+0.0731$ & 0.71 \\
+image     & 5   & cont & \textbf{0.7901} & 0.7873 & 0.7818 & $-0.0084$ & --- \\
+scene     & 6   & cont & 0.9361 & \textbf{0.9397} & 0.9384 & $+0.0023$ & 1.57 \\
+emotions  & 6   & cont & 0.8195 & 0.8294 & \textbf{0.8330} & $+0.0136$ & 0.73 \\
+yeast     & 14  & cont & \textbf{0.6979} & 0.6947 & 0.6861 & $-0.0118$ & --- \\
+birds     & 19  & cont & 0.7878 & \textbf{0.8040} & 0.7906 & $+0.0028$ & 5.75 \\
+enron     & 53  & bin  & 0.6686 & 0.6827 & \textbf{0.7073} & $+0.0387$ & 0.36 \\
+mediamill & 101 & cont & 0.7588 & 0.7642 & \textbf{0.7815} & $+0.0227$ & 0.24 \\
+bibtex    & 159 & bin  & 0.8454 & 0.8969 & \textbf{0.8994} & $+0.0540$ & 0.95 \\
+delicious & 983 & bin  & 0.7056 & 0.7575 & \textbf{0.7786} & $+0.0731$ & 0.71 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -820,148 +933,146 @@ delicious & 983 & bin  & 0.7056 & 0.7575 & 0.7786 & $+0.0731$ & 0.71 \\
 \centering
 \begin{tikzpicture}
 \begin{semilogxaxis}[width=11cm,height=5.2cm,xlabel={number of labels (log scale)},
-  ylabel={spline $-$ plain gap (\auroc)},grid=both,grid style={black!10},
-  ymin=-0.02,ymax=0.085,
-  extra y ticks={0},extra y tick labels={},extra y tick style={grid=major,grid style={black!40,thick}}]
+  ylabel={\splinen{} $-$ \plainn{} gap (\auroc)},grid=both,grid style={black!10},ymin=-0.02,ymax=0.085,
+  extra y ticks={0},extra y tick labels={},extra y tick style={grid=major,grid style={black!45,thick}}]
   \addplot[only marks,mark=*,splinec,mark size=2.6pt] coordinates
     {(5,-0.0084)(6,0.0023)(6,0.0136)(14,-0.0118)(19,0.0028)(53,0.0387)(101,0.0227)(159,0.0540)(983,0.0731)};
   \node[font=\footnotesize] at (axis cs:53,0.050) {enron};
-  \node[font=\footnotesize] at (axis cs:159,0.060) {bibtex};
+  \node[font=\footnotesize] at (axis cs:159,0.061) {bibtex};
   \node[font=\footnotesize] at (axis cs:983,0.078) {delicious};
-  \node[font=\footnotesize] at (axis cs:101,0.014) {mediamill};
+  \node[font=\footnotesize] at (axis cs:101,0.013) {mediamill};
 \end{semilogxaxis}
 \end{tikzpicture}
 \caption{The spline$-$plain advantage versus label count across nine datasets. Low-label
-datasets cluster around zero (some negative); every dataset with $\ge 50$ labels shows a
-clear positive gap. \emph{Takeaway: label count, not feature type, predicts when the spline
-encoder helps (Spearman $0.837$, $p=0.005$).}}
+datasets cluster near zero (some negative); every dataset with $\ge 50$ labels shows a clear
+positive gap. \emph{Takeaway: label count, not feature type, predicts when the spline encoder
+helps (Spearman $0.837$, $p=0.005$).}}
 \label{fig:scatter}
 \end{figure}
 
-\textbf{Result in plain English.} The gap rises with label count: Spearman correlation
-$0.837$ ($p=0.005$, $n=9$). Continuous low-label datasets average essentially no gain
-($-0.0003$ for $\le 20$ labels), while every high-label dataset wins (mean $+0.0471$ for
-$\ge 50$). It is not "continuous features help" (continuous low-label sets show nothing;
-binary high-label sets win the most), and it is not a single mechanism (among the high-label
-winners the interface share ranges from $0.24$ = depth on mediamill/enron to $0.95$ =
-interface on bibtex). It \emph{is} "many labels", served by whichever mechanism the data
-admits. \textbf{Decision:} this is where the line concludes --- the advantage is conditional
-on high label cardinality.
+\textbf{Result in plain English.} The gap rises with label count: Spearman correlation $0.837$
+($p=0.005$, $n=9$). Continuous low-label datasets average essentially no gain ($-0.0003$ for
+$\le 20$ labels), while every high-label dataset wins (mean $+0.0471$ for $\ge 50$). It is not
+``continuous features help'' (continuous low-label sets show nothing; binary high-label sets
+win the most), and it is not a single mechanism (among the high-label winners the interface
+share ranges from $0.24$ = depth on mediamill/enron to $0.95$ = interface on bibtex). It
+\emph{is} ``many labels'', served by whichever mechanism the data admits. \textbf{Decision:}
+this is where the line concludes --- the advantage is conditional on high label cardinality.
 
 %======================================================================
 \section{Full-Tier Promotion}\label{sec:promotion}
 %======================================================================
-
 The decisive steps were re-run at full tier (5 seeds, 100 epochs) to confirm the spec-tier
 decisions: P1 = premise (E1), P2 = curvature (E4), P3 = the open corruption question (E5).
 
 \begin{table}[h]
 \centering\small
-\caption{P1 premise at full tier. \emph{Takeaway: the premise strengthens --- the spline now
-wins on all five datasets (yeast flips to a small win), with the largest gaps still on the
-high-label sets.}}
+\caption{P1 premise at full tier, \auroc{} \up\ (best per row bold). \emph{Takeaway: the
+premise strengthens --- the spline now wins on all five datasets (yeast flips to a small win),
+with the largest gaps still on the high-label sets.}}
 \label{tab:p1}
 \begin{tabular}{lrrrr}
 \toprule
-dataset & \plain{} & \spline{} & gap & $p$ \\
+dataset & \plainn{} & \splinen{} & gap \up & $p$ \\
 \midrule
-yeast     & 0.6922 & 0.6984 & $+0.0061$ & 0.0006 \\
-scene     & 0.9374 & 0.9407 & $+0.0033$ & 0.0000 \\
-emotions  & 0.8196 & 0.8377 & $+0.0181$ & 0.0009 \\
-mediamill & 0.7466 & 0.7874 & $+0.0408$ & 0.0000 \\
-bibtex    & 0.8175 & 0.9044 & $+0.0869$ & 0.0000 \\
+yeast     & 0.6922 & \textbf{0.6984} & $+0.0061$ & 0.0006 \\
+scene     & 0.9374 & \textbf{0.9407} & $+0.0033$ & $<0.001$ \\
+emotions  & 0.8196 & \textbf{0.8377} & $+0.0181$ & 0.0009 \\
+mediamill & 0.7466 & \textbf{0.7874} & $+0.0408$ & $<0.001$ \\
+bibtex    & 0.8175 & \textbf{0.9044} & $+0.0869$ & $<0.001$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[h]
 \centering\small
-\caption{P2 curvature and P3 corruption at full tier, mediamill. \emph{Takeaway: curvature
+\caption{P2 (curvature) and P3 (corruption) at full tier, mediamill. \emph{Takeaway: curvature
 holds ($+1.7$ points, interior optimum; the plain control does nothing); the channel
-\emph{sensitivity} asymmetry is now confirmed ($\sim\!9\times$), the SCARF advantage holds,
-and the contribution trick self-repairs to nearly zero.}}
+\emph{sensitivity} asymmetry is now confirmed ($\sim\!9\times$), the SCARF advantage holds, and
+the contribution trick self-repairs to nearly zero.}}
 \label{tab:p23}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{llr}
 \toprule
 block & quantity & value \\
 \midrule
-P2 & spline $\lambda_C{=}0$ / $10$ / $30$ test & 0.7874 / 0.8012 / 0.8044 \\
-P2 & plain extra-wd $\delta{=}0$ / $3$ test & 0.7466 / 0.7475 \\
+P2 & spline test at $\lc=0\,/\,10\,/\,30$ & 0.7874 / 0.8012 / \textbf{0.8044} \\
+P2 & plain test at $\delta=0\,/\,3$ & 0.7466 / 0.7475 \\
 P2 & best spline system $-$ best plain system & $+0.0569$ \\
 \midrule
-P3 & spline channels input / contribution / resample & 0.7874 / 0.7889 / 0.7735 \\
-P3 & plain channels input / resample & 0.7466 / 0.7449 \\
-P3 & channel spread: spline vs plain & 0.0154 vs 0.0017 ($\sim 9\times$, \textbf{asymmetry confirmed}) \\
-P3 & SCARF gap (spline $-$ plain), $p$ & $+0.0344$, $p\!=\!0.000$ \\
-P3 & contribution $-$ input (the spec-tier trick) & $+0.0015$ (\textbf{self-repaired/vanished}) \\
+P3 & spline channels: input / contribution / resample & 0.7874 / 0.7889 / 0.7735 \\
+P3 & plain channels: input / resample & 0.7466 / 0.7449 \\
+P3 & channel spread: spline vs plain & $0.0154$ vs $0.0017$ ($\sim\!9\times$; asymmetry \textbf{confirmed}) \\
+P3 & SCARF gap (spline $-$ plain), $p$ & $+0.0344$, $p<0.001$ \\
+P3 & contribution $-$ input (the spec-tier trick) & $+0.0015$ (\textbf{self-repaired / vanished}) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\paragraph{Validation honesty note.} The first run of the promotion analyser
-\emph{mis-averaged} the input-masking and SCARF runs together (both carry the internal label
-\texttt{mask\_channel="input"}), which would have falsely reported the contribution trick as
-"holding". The underlying runs are deterministic --- the spline-input baseline is identical
-($0.7874$) across all three blocks --- so the error was purely in the analysis script; it was
-fixed (the SCARF runs are now excluded from the channel comparison) and the corrected numbers
-are those in Table~\ref{tab:p23}. We report this rather than hide it: it is exactly the kind
-of check that prevents a false positive. A separate validation note confirms the rebuilt
+\paragraph{Validation honesty note.} An early analysis script accidentally grouped normal
+input-masking runs and SCARF runs together because both carried the internal label
+\texttt{mask\_channel="input"}. This made the contribution channel look stronger than it
+really was. After separating the SCARF runs from the channel comparison, the corrected
+full-tier result showed that contribution masking no longer provides a meaningful gain (the
+spline-input baseline is identical, $0.7874$, across all blocks, confirming the runs
+themselves are deterministic). The error was in result grouping, not in training; we report it
+because it prevented a false-positive claim. A separate validation note confirms the rebuilt
 pipeline reproduces independent earlier runs within seed noise.
 
 %======================================================================
 \section{Final Thesis Claim}\label{sec:claim}
 %======================================================================
-
-\noindent\emph{A spline-edge (KAN) encoder improves self-supervised contrastive learning on
+\noindent\emph{A spline-edge (KAN) encoder helps self-supervised contrastive learning on
 tabular data mainly when label cardinality is high. The advantage comes through two separable
 routes --- a fixed spline-basis interface (dominant on sparse/binary data) and learnable
 spline depth (dominant on dense data). The depth route produces stronger augmentation
 invariance and can be exploited with a curvature penalty that ordinary MLP weight decay does
-not reproduce. The claim is bounded: it does not hold on low-label datasets, and not every
+not reproduce. The claim is bounded: the advantage is small, unreliable, or near-zero on
+low-label datasets and becomes large and consistent on high-label ones, and not every
 spline-specific augmentation idea becomes a useful method.}
 
 \begin{description}
   \item[\textcolor{basisc}{Confirmed}] (parameter-matched, multi-seed, significant; promoted
     where noted): spline $\ge$ plain concentrated at high label count (E1; E6 trend
-    $p=0.005$; full-tier P1 \mbox{$5/5$}); two separable sources via the \basis{} control
+    $p=0.005$; full-tier P1 \mbox{$5/5$}); two separable sources via the \basisn{} control
     (E2); stronger view-invariance, built by depth (E3); a curvature lever the conventional
     control does not reproduce, best spline system $>$ best plain system at parity (E4, P2);
     advantage survives SCARF-style corruption (E5, P3); at full tier the spline is
     $\sim\!9\times$ more sensitive to the corruption channel than the plain network (P3).
   \item[\textcolor{orange!85!black}{Weak / resolved-negative}] the contribution-marginalisation
     masking channel helped at spec tier ($+0.6$ points) but \emph{vanishes} at full tier
-    ($+0.15$ points): a training-efficiency effect, not a method --- reported, not banked.
-  \item[\textcolor{plainc}{Failed / not supported}] a \emph{universal} "spline beats plain"
-    claim (false on low-label data: image loses; yeast loses at spec, only a small win at
-    full tier); curvature as a general-purpose knob (inert on interface-driven bibtex).
-  \item[Open / promising] whether the depth advantage scales to larger \emph{dense}
-    high-label datasets (only mediamill covers that regime here); a mechanistic explanation of
-    \emph{why} a spline composition reaches invariance a linear network cannot.
+    ($+0.0015$): a training-efficiency effect, not a method --- reported, not banked.
+  \item[\textcolor{plainc}{Failed / not supported}] a \emph{universal} spline-over-plain claim
+    --- the advantage is small/near-zero or negative on low-label data (image loses; yeast
+    loses at spec, only a small win at full tier); curvature as a general-purpose knob (inert
+    on interface-driven bibtex).
+  \item[Open / promising] whether the depth advantage scales to larger \emph{dense} high-label
+    datasets (only mediamill covers that regime here); a mechanistic explanation of \emph{why}
+    a spline composition reaches invariance a linear network cannot.
 \end{description}
 
 %======================================================================
 \section{Future Work}\label{sec:future}
 %======================================================================
-
 \begin{enumerate}
-  \item \textbf{Larger dense high-label datasets.} mediamill is our only dense high-label
-    case; add immediately-open sets (Section~\ref{sec:data}), ideally a dense continuous one
-    (e.g.\ CAL500-like), to test whether the depth mechanism generalises.
-  \item \textbf{Better curvature schedules.} $\lambda$ annealing, validation-selected
-    curvature, per-layer or per-edge adaptive curvature, and curvature applied only to deeper
-    layers.
+  \item \textbf{Larger dense high-label datasets.} mediamill is our only dense high-label case;
+    add immediately-open sets (Section~\ref{sec:data}), ideally a dense continuous one (e.g.\
+    CAL500-like feature-vector data, noting it is an audio-feature set rather than a perfect
+    tabular replacement), to test whether the depth mechanism generalises.
+  \item \textbf{Better curvature schedules.} \lc{} annealing, validation-selected curvature,
+    per-layer or per-edge adaptive curvature, and curvature applied only to deeper layers.
   \item \textbf{Better corruption operators.} The contribution channel helped early but
-    vanished at convergence; seek corruption operators that remain useful after long training.
-  \item \textbf{Mechanistic analysis.} Inspect learned spline shapes, the distribution of
-    edge curvature, per-feature edge "fingerprints", and the relationship between curvature,
+    vanished at convergence; seek operators that remain useful after long training.
+  \item \textbf{Mechanistic analysis.} Inspect learned spline shapes, the distribution of edge
+    curvature, per-feature edge ``fingerprints'', and the relationship between curvature,
     alignment, and label-relevant directions.
-  \item \textbf{Stronger baselines.} SCARF, VIME/SubTab and other tabular SSL methods,
-    stronger MLPs, and the \basis{}-only arm as a cheap practical baseline in its own right.
+  \item \textbf{Stronger baselines.} SCARF, VIME/SubTab and other tabular SSL methods, stronger
+    MLPs, and the \basisn{}-only arm as a cheap practical baseline in its own right.
   \item \textbf{Dataset expansion.} More high-label benchmarks; real biomedical/recommendation
-    data only where access is genuinely reproducible (not credentialed).
+    data only where access is genuinely reproducible (not credentialed/restricted).
   \item \textbf{Ablations.} Spline order, number of knots, grid size, projection-head vs
     encoder spline placement, representation dimension, temperature, augmentation rate.
-  \item \textbf{A practical recipe.} Use E2-style diagnosis first: if the \basis{} arm
+  \item \textbf{A practical recipe.} Use E2-style diagnosis first: if the \basisn{} arm
     explains the gain, use the cheap fixed interface; if depth explains it, use spline depth
     plus curvature.
 \end{enumerate}
@@ -969,17 +1080,17 @@ spline-specific augmentation idea becomes a useful method.}
 %======================================================================
 \section{Conclusion}
 %======================================================================
-This study is deliberately more than "a KAN beats an MLP". By building a single line in which
+This study is deliberately more than ``a KAN beats an MLP''. By building a single line in which
 each experiment decides the next, it identifies \emph{when} a spline-edge encoder helps tabular
 contrastive learning (high label cardinality), \emph{where} the help comes from (a fixed
 feature interface and a learnable depth mechanism, separated by a purpose-built control),
-\emph{what} changes in the representation (stronger augmentation invariance, built by depth),
-and \emph{how} to push the useful mechanism (a curvature penalty the conventional control
-cannot imitate). It is equally clear about the limits: the advantage does not appear on
-low-label data, curvature is depth-specific rather than universal, and an appealing
-spline-only corruption trick dissolved under longer training. The result is a bounded,
-mechanistic, and defensible claim, with the negative findings reported as plainly as the
-positive ones.
+\emph{what} changes in the representation (stronger augmentation invariance, built by depth, at
+the cost of some uniformity), and \emph{how} to push the useful mechanism (a curvature penalty
+the conventional control cannot imitate). It is equally clear about the limits: the advantage
+is small or unreliable on low-label data, curvature is depth-specific rather than universal,
+and an appealing spline-only corruption trick dissolved under longer training. The result is a
+bounded, mechanistic, and defensible claim, with the negative findings reported as plainly as
+the positive ones.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
