@@ -24,7 +24,7 @@ dependencies = [
 # Both the core library (src) and the experiment drivers (experiments) are importable
 # after `pip install -e .`, so no sys.path hacks are needed anywhere.
 [tool.setuptools.packages.find]
-include = ["src*", "experiments*"]
+include = ["src*", "experiments*", "study*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
