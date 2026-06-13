@@ -290,9 +290,12 @@ The temperature $\tau$ controls how sharply negatives are penalised.
   \node[draw,dashed,fit=(e1)(e2),inner sep=2pt,label=below:{\scriptsize shared weights}] {};
 \end{tikzpicture}
 \caption{The two-view contrastive pipeline \emph{with} a projection head. Each view is encoded
-to a representation $h$ and then projected to $z$; the NT-Xent loss acts on the projections
-$z_1,z_2$ (positive pulled together, other rows pushed apart). \emph{Takeaway: the loss
-operates on $z$, but $h$ (before the head) is the representation we will evaluate.}}
+by the two-layer encoder $f$ to a representation $h\in\mathbb{R}^{128}$ and then by the
+one-layer head $g$ to a projection $z\in\mathbb{R}^{64}$; the NT-Xent loss acts on the
+projections $z_1,z_2$ (positive pulled together, other rows pushed apart). The head $g$ is a
+KAN spline layer for the \splinen{} arm and a linear layer for the \plainn{}/\basisn{} arms
+(Section~\ref{sec:archprimer}). \emph{Takeaway: the loss operates on $z$, but $h$ (before the
+head) is the representation we will evaluate.}}
 \label{fig:pipeline}
 \end{figure}
 
@@ -435,49 +438,109 @@ explain the three architectures in detail.
 %----------------------------------------------------------------------
 Every comparison uses three parameter-matched encoders (Figure~\ref{fig:arch}).
 
-\paragraph{Plain encoder.} \(x \to \text{ordinary MLP layers} \to h.\) Each edge is one scalar
-weight, followed by a fixed activation. The network can scale and mix features, but an
-individual edge cannot learn its own input--output curve.
+\paragraph{Plain encoder.}
+$x \to \text{Linear}(D{\to}w) \to \text{LayerNorm} \to \text{ReLU} \to \text{Linear}(w{\to}128)=h$.
+Each edge is one scalar weight, followed by a fixed activation (ReLU). The network can scale
+and mix features, but an individual edge cannot learn its own input--output curve. The hidden
+width $w$ is solved per dataset for parameter parity (Section~\ref{sec:e0}).
 
-\paragraph{Basis encoder.} \(x \to \text{fixed spline-basis expansion } e(x) \to
-\text{ordinary MLP layers} \to h.\) Each original feature is expanded into fixed basis
-channels $e(x)=\mathrm{concat}_p[\mathrm{SiLU}(x_p),B_1(x_p),\dots,B_{8}(x_p)]$ before any
-mixing. This gives a richer input \emph{interface} but no learnable spline curves through
-depth. We are careful with wording: the basis arm \emph{isolates the fixed input
-spline-basis interface contribution while removing learnable spline depth} --- it does not
-``exactly isolate the whole spline effect''.
+\paragraph{Basis encoder (the control that splits the spline effect in two).}
+\[
+x \;\to\; e(x) \;\to\; \text{Linear}(9D{\to}w) \;\to\; \text{LayerNorm} \;\to\; \text{ReLU}
+\;\to\; \text{Linear}(w{\to}128)=h.
+\]
+Before any mixing, every original feature $x_p$ is expanded into
+\emph{nine fixed channels} --- one smooth residual and the eight cubic B-spline bumps on the
+\emph{same grid the spline encoder uses} ---
+$e(x)=\mathrm{concat}_p[\mathrm{SiLU}(x_p),B_1(x_p),\dots,B_{8}(x_p)]\in\mathbb{R}^{9D}$. The
+expansion is \emph{frozen} (no trainable parameters); an ordinary plain network is then trained
+on top of it, so the basis arm has the spline encoder's input \emph{interface} but none of its
+learnable, depth-composed curves.
 
-\paragraph{Spline / KAN encoder.} \(x \to \text{learnable spline-edge layers} \to h.\) Each
-edge is a learnable 1-D function, represented by B-spline coefficients plus a residual/base
-path. This provides \emph{both} (i) the spline feature-interface effect and (ii) the learnable
-spline-depth effect.
+Why this is the right control, and what it does \emph{not} claim. A single fixed-grid spline
+layer is, mathematically, a \emph{linear} map applied to exactly this expansion $e(x)$:
+$\sum_c W_c B_c(x_p)$ is linear in the basis values $B_c(x_p)$. So feeding $e(x)$ to a linear
+layer can reproduce the function class of \emph{one} spline layer's first transform. What the
+basis arm cannot do is (i) \emph{adapt} those per-feature curves to the task (the bumps are
+frozen; only the linear mixing is learned), or (ii) \emph{compose} learnable curves across
+depth, since the layers above the expansion are ordinary ReLU--linear blocks. We therefore use
+deliberately careful wording: the basis arm \emph{isolates the fixed input spline-basis
+interface contribution while removing learnable spline depth} --- it does \emph{not} ``exactly
+isolate the whole spline effect''. Reading the gap between basis and spline (the
+\emph{interface share} of E2) tells us how much of the advantage is the cheap fixed interface
+versus the learnable depth.
+
+\paragraph{Spline / KAN encoder.}
+$x \to \text{KANLayer}(D{\to}128) \to \text{LayerNorm} \to \text{KANLayer}(128{\to}128)=h$.
+Each edge is a learnable 1-D function
+$\phi(t)=w_b\,\mathrm{SiLU}(t)+\sum_c W_c B_c(t)$ --- a learnable weighted sum of the same
+B-spline bumps, plus a smooth residual path. This provides \emph{both} (i) the spline
+feature-interface effect (the basis expansion is implicit in the first layer) and (ii) the
+learnable spline-depth effect (the curves are trained and composed through the second layer).
+
+\paragraph{Heads (true to the implementation).} A SimCLR-style projection head maps the
+representation $h\in\mathbb{R}^{128}$ to the projection $z\in\mathbb{R}^{64}$ used by the loss.
+The head \emph{matches the encoder type}: the \splinen{} arm uses a one-layer KAN head
+(LayerNorm $\to$ KAN spline layer $128{\to}64$), while the \plainn{} and \basisn{} arms use an
+identical one-layer linear head (LayerNorm $\to$ Linear $128{\to}64$). All encoders are two
+layers; all heads are one layer; every LayerNorm is affine-free. The head is discarded at
+evaluation (Section~\ref{sec:framework}).
 
 \begin{figure}[h]
 \centering
-\begin{tikzpicture}[font=\footnotesize,
-  b/.style={draw,rounded corners,minimum width=22mm,minimum height=7mm,align=center},
-  arr/.style={-{Latex[length=2mm]}},node distance=4mm]
-  \node[b,fill=plainc!12] (p1) {feature value $x_p$};
-  \node[b,below=of p1] (p2) {$\times$ scalar weight};
-  \node[b,below=of p2] (p3) {MLP $\to h$};
-  \draw[arr](p1)--(p2);\draw[arr](p2)--(p3);
-  \node[above=2mm of p1,plainc]{\textbf{plain}};
-  \node[b,fill=basisc!12,right=20mm of p1] (b1) {feature value $x_p$};
-  \node[b,below=of b1] (b2) {fixed basis bumps\\$e(x_p)$};
-  \node[b,below=of b2] (b3) {MLP $\to h$};
-  \draw[arr](b1)--(b2);\draw[arr](b2)--(b3);
-  \node[above=2mm of b1,basisc]{\textbf{basis}};
-  \node[b,fill=splinec!12,right=20mm of b1] (s1) {feature value $x_p$};
-  \node[b,below=of s1] (s2) {learned edge curve\\$\phi(x_p)$};
-  \node[b,below=of s2] (s3) {next layer $\to h$};
-  \draw[arr](s1)--(s2);\draw[arr](s2)--(s3);
-  \node[above=2mm of s1,splinec]{\textbf{spline}};
-\end{tikzpicture}
-\caption{The three encoders side by side. \plainn{} multiplies each feature by a single
-weight; \basisn{} expands each feature through \emph{fixed} basis bumps then mixes; \splinen{}
-sends each feature through a \emph{learned} curve and composes such curves through depth.
-\emph{Takeaway: comparing \basisn{} to \splinen{} separates ``the fixed interface helped''
-from ``the learnable depth helped''.}}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  io/.style={draw,rounded corners,minimum width=33mm,minimum height=5.5mm,align=center,fill=black!5},
+  lin/.style={draw,rounded corners,minimum width=33mm,minimum height=5.5mm,align=center},
+  ln/.style={draw,rounded corners,minimum width=33mm,minimum height=5mm,align=center,fill=black!3,font=\tiny},
+  enc/.style={lin}, hd/.style={lin},
+  arr/.style={-{Latex[length=1.6mm]}}]
+  \def\colP{0}\def\colB{4.6}\def\colS{9.2}  % column x-centres (cm)
+  % ---- plain ----
+  \node[plainc] (pt) at (\colP,0.9) {\textbf{plain}};
+  \node[io] (p0) at (\colP,0) {input $x\in\mathbb{R}^{D}$};
+  \node[enc,fill=plainc!10] (p1) at (\colP,-0.75) {Linear $D\!\to\!w$};
+  \node[ln] (p1n) at (\colP,-1.5) {LayerNorm};
+  \node[lin,fill=plainc!10] (p1r) at (\colP,-2.25) {ReLU};
+  \node[enc,fill=plainc!10] (p2) at (\colP,-3.0) {Linear $w\!\to\!128$};
+  \node[io,fill=basisc!10] (ph) at (\colP,-3.75) {$h\in\mathbb{R}^{128}$};
+  \node[ln] (phn) at (\colP,-4.5) {LayerNorm};
+  \node[hd,fill=plainc!18] (pg) at (\colP,-5.25) {head: Linear $128\!\to\!64$};
+  \node[io,fill=splinec!10] (pz) at (\colP,-6.0) {$z\in\mathbb{R}^{64}$};
+  \foreach \a/\b in {p0/p1,p1/p1n,p1n/p1r,p1r/p2,p2/ph,ph/phn,phn/pg,pg/pz}{\draw[arr](\a)--(\b);}
+  % ---- basis ----
+  \node[basisc] (bt) at (\colB,0.9) {\textbf{basis}};
+  \node[io] (b0) at (\colB,0) {input $x\in\mathbb{R}^{D}$};
+  \node[lin,fill=basisc!10] (b0e) at (\colB,-0.75) {fixed expansion $e(x)\!\in\!\mathbb{R}^{9D}$};
+  \node[enc,fill=basisc!10] (b1) at (\colB,-1.5) {Linear $9D\!\to\!w$};
+  \node[ln] (b1n) at (\colB,-2.25) {LayerNorm};
+  \node[lin,fill=basisc!10] (b1r) at (\colB,-3.0) {ReLU};
+  \node[enc,fill=basisc!10] (b2) at (\colB,-3.75) {Linear $w\!\to\!128$};
+  \node[io,fill=basisc!10] (bh) at (\colB,-4.5) {$h\in\mathbb{R}^{128}$};
+  \node[ln] (bhn) at (\colB,-5.25) {LayerNorm};
+  \node[hd,fill=basisc!18] (bg) at (\colB,-6.0) {head: Linear $128\!\to\!64$};
+  \node[io,fill=splinec!10] (bz) at (\colB,-6.75) {$z\in\mathbb{R}^{64}$};
+  \foreach \a/\b in {b0/b0e,b0e/b1,b1/b1n,b1n/b1r,b1r/b2,b2/bh,bh/bhn,bhn/bg,bg/bz}{\draw[arr](\a)--(\b);}
+  % ---- spline ----
+  \node[splinec] (st) at (\colS,0.9) {\textbf{spline}};
+  \node[io] (s0) at (\colS,0) {input $x\in\mathbb{R}^{D}$};
+  \node[enc,fill=splinec!10] (s1) at (\colS,-0.75) {KAN layer $D\!\to\!128$};
+  \node[ln] (s1n) at (\colS,-1.5) {LayerNorm};
+  \node[enc,fill=splinec!10] (s2) at (\colS,-2.25) {KAN layer $128\!\to\!128$};
+  \node[io,fill=basisc!10] (sh) at (\colS,-3.0) {$h\in\mathbb{R}^{128}$};
+  \node[ln] (shn) at (\colS,-3.75) {LayerNorm};
+  \node[hd,fill=splinec!18] (sg) at (\colS,-4.5) {head: KAN layer $128\!\to\!64$};
+  \node[io,fill=splinec!10] (sz) at (\colS,-5.25) {$z\in\mathbb{R}^{64}$};
+  \foreach \a/\b in {s0/s1,s1/s1n,s1n/s2,s2/sh,sh/shn,shn/sg,sg/sz}{\draw[arr](\a)--(\b);}
+\end{tikzpicture}}
+\caption{The three encoders \emph{as implemented} (encoder $=$ two layers producing the
+representation $h$; head $=$ one layer producing the projection $z$; all LayerNorms are
+affine-free; $w$ solved per dataset for parity). \plainn{} uses scalar-weight linear layers;
+\basisn{} prepends the \emph{fixed} 9-channel-per-feature spline expansion $e(x)$ then uses
+ordinary linear layers; \splinen{} uses learnable KAN spline layers throughout. Note the head
+matches the arm --- a \emph{linear} head for \plainn{}/\basisn{} and a \emph{KAN} head for
+\splinen{}. \emph{Takeaway: \basisn{} has the spline interface but not learnable spline depth,
+so the basis$\to$spline gap measures what depth adds.}}
 \label{fig:arch}
 \end{figure}
 
@@ -689,11 +752,22 @@ same mathematical penalty (curvature penalises \emph{bending}; weight decay pena
 \emph{size}, and $\Omega$ --- unlike $I$ --- has straight lines in its null space, so a steep
 straight edge costs zero curvature).
 
-\paragraph{$\delta$ (extra weight decay strength).} $\delta$ is the extra weight decay added to
-the plain arm. $\delta=0$ is the original plain baseline; the sweep uses
-$\delta\in\{0,1,3,10\}$ for increasingly strong shrinkage. \textbf{In short:} \lc{} applies to
-spline curvature and $\delta$ to plain weight decay; they are \emph{not} the same penalty, and
-the values $0,1,3,10(,30,100)$ are sweep-grid strengths, not AUROC values.
+\paragraph{$\delta$: how the extra weight decay is implemented (where and how).} All arms are
+trained with the AdamW optimiser, whose \emph{decoupled} weight decay multiplies every
+parameter by $(1-\eta\,c)$ at each step (learning rate $\eta=10^{-3}$, coefficient $c$),
+rather than adding a term to the loss. In code, the optimiser is constructed as
+\texttt{AdamW(encoder.parameters()\,+\,head.parameters(), lr=1e-3, weight\_decay=}$c$\texttt{)}
+with $c=\text{WD}+\delta$, where the \emph{base} weight decay $\text{WD}=10^{-4}$ is applied to
+\emph{every} arm and $\delta$ is the \emph{extra} amount added \emph{only} on the plain arm's
+control sweep. The decay acts uniformly on \emph{all} encoder and head weights (it is not
+restricted to a subset). So $\delta=0$ leaves the plain baseline at its default
+$10^{-4}$; $\delta=1$ raises the coefficient to $\approx 1$ (four orders of magnitude more, so
+$\delta$ dominates the base term); and so on. The spline arm receives no extra weight decay ---
+its smoothness control is the curvature penalty $\lc$ on the loss (Eq.~\ref{eq:curvloss})
+instead. \textbf{In short:} $\lc$ adds a bending-energy term to the spline loss, while $\delta$
+raises AdamW's decoupled weight-decay coefficient on the plain weights; the two are different
+mechanisms applied in different places. The sweep uses $\delta\in\{0,1,3,10,30,100\}$, matching
+the curvature grid; the values are sweep-grid strengths, not AUROC values.
 
 \begin{figure}[h]
 \centering
@@ -745,17 +819,21 @@ for both arms.
 \toprule
 $\delta$ & val \up & test \up & $\Delta$test \\
 \midrule
-0  & 0.7741 & 0.7588 & --- \\
-1  & 0.7561 & 0.7410 & $-0.0179$ \\
-3  & 0.7548 & 0.7390 & $-0.0198$ \\
-10 & 0.7504 & 0.7358 & $-0.0230$ \\
+0   & 0.7741 & 0.7588 & --- \\
+1   & 0.7561 & 0.7410 & $-0.0179$ \\
+3   & 0.7548 & 0.7390 & $-0.0198$ \\
+10  & 0.7504 & 0.7358 & $-0.0230$ \\
+30  & 0.7378 & 0.7292 & $-0.0296$ \\
+100 & 0.7227 & 0.7099 & $-0.0489$ \\
 \bottomrule
 \end{tabular}
 \end{minipage}
-\caption{E4 on mediamill (spec tier). The grid values are \lc{} (curvature) for the spline arm
-and $\delta$ (extra weight decay) for the plain arm --- analogous sweeps, different penalties.
+\caption{E4 on mediamill (spec tier), both arms swept over the \emph{same} six grid values.
+The grid value is \lc{} (curvature) for the spline arm and $\delta$ (extra weight decay) for
+the plain arm --- analogous sweeps, different penalties (Section~\ref{sec:curvprimer}).
 \emph{Takeaway: curvature improves the spline arm to an interior optimum near $\lc=30$
-($+1.7$ points on test), while extra weight decay only hurts the plain arm.}}
+($+1.7$ points on test), while every level of extra weight decay only hurts the plain arm,
+more so as it grows.}}
 \label{tab:e4}
 \end{table}
 
@@ -766,11 +844,11 @@ and $\delta$ (extra weight decay) for the plain arm --- analogous sweeps, differ
   xlabel={regularizer grid value (\lc{} for spline; $\delta$ for plain)},
   ylabel={mediamill test \auroc{} \up},
   legend style={font=\footnotesize,at={(0.98,0.5)},anchor=east},
-  ymin=0.73,ymax=0.81,grid=both,grid style={black!10}]
+  ymin=0.70,ymax=0.81,grid=both,grid style={black!10}]
   \addplot[splinec,very thick,mark=*] coordinates
     {(0,0.7815)(1,0.7877)(3,0.7907)(10,0.7951)(30,0.7989)(100,0.7973)};
   \addplot[plainc,very thick,mark=square*] coordinates
-    {(0,0.7588)(1,0.7410)(3,0.7390)(10,0.7358)};
+    {(0,0.7588)(1,0.7410)(3,0.7390)(10,0.7358)(30,0.7292)(100,0.7099)};
   \legend{spline $+$ curvature (\lc), plain $+$ weight decay ($\delta$)}
 \end{axis}
 \end{tikzpicture}
@@ -803,43 +881,61 @@ specific to the spline encoder. We first define the corruption channels.
 %----------------------------------------------------------------------
 \subsection{Corruption Operator Primer: Input, Resample, Contribution, and SCARF}\label{sec:corrprimer}
 %----------------------------------------------------------------------
-A \emph{corruption operator} $C(\cdot)$ is the rule that turns an original row $x$ into a
-perturbed view $x'$ (Figure~\ref{fig:corr}). In tabular contrastive learning this choice
-matters because there is no natural image-like crop or colour jitter.
+A \emph{corruption operator} is the rule that builds a view from a row. In tabular contrastive
+learning this choice matters because there is no natural image-like crop or colour jitter. The
+key architectural point is \emph{where in the pipeline} a corruption acts: three of the four
+operators perturb the \emph{raw input} before the encoder, but one (contribution masking)
+reaches \emph{inside} the encoder and edits the spline layer's per-feature outputs
+(Figure~\ref{fig:corr}). Recall that a first layer is \emph{additive over features}: the
+spline encoder's first-layer pre-activation is
+$h^{(0)}=\sum_p \phi_p(x_p)$, a sum of per-feature \emph{learned curves} $\phi_p$. This
+decomposition is what contribution masking exploits.
 
 \begin{figure}[h]
 \centering
-\begin{tikzpicture}[font=\small,box/.style={draw,rounded corners,minimum height=7mm,minimum width=24mm,align=center},arr/.style={-{Latex[length=2mm]}},node distance=4mm]
-  \node[box] (x) {original row $x$};
-  \node[box,below=of x,fill=basisc!12] (c) {corruption operator $C(\cdot)$\\(input / resample / contribution)};
-  \node[box,below=of c] (v) {view $x'$ (or masked $h$)};
-  \node[box,below=of v,fill=splinec!12] (e) {encoder};
-  \draw[arr](x)--(c);\draw[arr](c)--(v);\draw[arr](v)--(e);
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw,rounded corners,minimum height=6mm,minimum width=22mm,align=center},
+  arr/.style={-{Latex[length=1.8mm]}},node distance=5mm]
+  \node[box] (x) {row $x$};
+  \node[box,right=14mm of x,fill=basisc!12] (cin) {input-space corruption\\(input / resample / SCARF)};
+  \node[box,right=14mm of cin,fill=splinec!12] (l0) {spline layer 0:\\$h^{(0)}=\sum_p \phi_p(x_p)$};
+  \node[box,right=14mm of l0] (rest) {LayerNorm,\\layer 1 $\to h$};
+  \draw[arr](x)--(cin); \draw[arr](cin)-- node[above,font=\tiny]{$x'$} (l0); \draw[arr](l0)--(rest);
+  \node[box,above=7mm of l0,fill=plainc!12] (cc) {contribution masking:\\replace masked $\phi_p$\\by batch mean $\bar\phi_p$};
+  \draw[arr,plainc] (cc)-- (l0);
 \end{tikzpicture}
-\caption{A corruption operator turns a row into a view. E5 asks whether \emph{which} operator
-is used matters more for the spline encoder than for the plain one. \emph{Takeaway: on tables
-the corruption rule is a genuine design choice, not a given.}}
+\caption{\emph{Where} each corruption acts. Input, resample, and SCARF perturb the raw input
+$x$ \emph{before} the encoder; contribution masking instead edits the spline first layer's
+additive per-feature terms $\phi_p(x_p)$, swapping a masked feature's learned-curve output for
+the batch average $\bar\phi_p$. \emph{Takeaway: the first three are architecture-agnostic input
+corruptions; the fourth is defined on the spline encoder's internal feature decomposition.}}
 \label{fig:corr}
 \end{figure}
 
 \begin{description}
-  \item[Input masking (plain, basis, spline).] Selected feature values are set to $0$. Risk:
-    $0$ may be a real feature value, so the model may confuse ``missing/corrupted'' with
-    ``actually zero''.
-  \item[Resample masking (plain, basis, spline).] Selected feature values are replaced with
-    values sampled from another row: the feature stays present but becomes deliberately wrong.
-  \item[Contribution masking (spline-only).] Instead of changing the raw input, the masked
-    feature's \emph{learned edge-output} is replaced with the batch-average edge-output. This
-    is spline-specific because a plain MLP does not expose learned per-feature edge functions
-    in the same way, so the operation is not naturally defined for it. Intuition: it tries to
-    say ``this feature is absent'' more honestly than setting it to zero.
-  \item[SCARF-style corruption.] Replace a large fraction of entries with values from random
-    rows and drop the mask/noise/mixup recipe entirely --- a standard, independent tabular-SSL
-    corruption used as a robustness check.
+  \item[Input masking (input space; plain, basis, spline).] Selected feature values are set to
+    $0$, then the usual noise and mixup are applied. Risk: $0$ may be a real feature value, so
+    the encoder can confuse ``missing/corrupted'' with ``actually zero''.
+  \item[Resample masking (input space; plain, basis, spline).] Selected feature values are
+    replaced with values sampled from another row: the feature stays present but becomes
+    deliberately wrong (this is also the per-cell rule SCARF uses).
+  \item[Contribution masking (inside the encoder; spline arm).] Rather than touching the raw
+    input, the encoder first computes the per-feature curve outputs $\phi_p(x_p)$; for a masked
+    feature, its output is replaced by that feature's \emph{batch-average} output $\bar\phi_p$,
+    and the layer-0 sum then continues normally through LayerNorm and layer 1. This says ``this
+    feature takes its typical effect'' rather than ``this feature is exactly zero'', a more
+    honest ``absent'' signal. It is implemented for the spline arm because it operates on the
+    \emph{learned per-feature curve}; a plain layer's per-feature term is only a linear scaling
+    $x_p W_p$ with no learned curve to average, so the operation is not meaningfully defined
+    there and we do not run it on \plainn{}.
+  \item[SCARF-style corruption (input space; a different recipe entirely).] Replace a large
+    fraction of \emph{all} entries with values from random rows and drop the
+    mask/noise/mixup recipe --- a standard, independent tabular-SSL augmentation used here as a
+    robustness check, not as our default.
 \end{description}
 E5 therefore asks two distinct questions: (1) does the spline advantage \emph{survive} a
-different standard corruption recipe (SCARF)? and (2) is the spline \emph{more sensitive} than
-the plain model to \emph{how} corruption is applied (the channel)?
+completely different standard corruption recipe (SCARF)? and (2) is the spline \emph{more
+sensitive} than the plain encoder to \emph{which} input-masking channel is used?
 
 %----------------------------------------------------------------------
 \subsection{E5 --- Corruption Operator}\label{sec:e5}
@@ -849,38 +945,28 @@ and run the SCARF-style recipe for both. mediamill, spec tier.
 
 \begin{table}[h]
 \centering\small
-\begin{minipage}[t]{0.56\linewidth}\centering
-\caption*{masking-channel test \auroc{} \up}
-\begin{tabular}{lrrr}
-\toprule
-arm & input & contribution & resample \\
-\midrule
-\splinen{} & 0.7815 & \textbf{0.7876} & 0.7777 \\
-\plainn{}  & 0.7588 & --- (n/a) & 0.7499 \\
-\midrule
-\multicolumn{4}{l}{\footnotesize spread: spline $0.0099$ vs plain $0.0089$} \\
-\bottomrule
-\end{tabular}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.40\linewidth}\centering
-\caption*{corruption-only (SCARF)}
-\begin{tabular}{lr}
-\toprule
-arm & test \up \\
-\midrule
-\splinen{} & \textbf{0.7393} \\
-\plainn{}  & 0.7050 \\
-\midrule
-gap & $+0.0342$ \\
-$p$ & $<0.001$ \\
-\bottomrule
-\end{tabular}
-\end{minipage}
-\caption{E5 (spec tier). \emph{Takeaway: the advantage clearly survives a different corruption
-recipe ($+3.4$ points under SCARF), but at this tier a spline-specific channel
-\emph{sensitivity} is not established --- the plain arm's spread ($0.0089$) is comparable to
-the spline's ($0.0099$).}}
+\caption{E5 corruption results (mediamill, spec tier), test \auroc{} \up. The first three
+columns are \emph{input-masking channels} (our default recipe with the masking channel
+swapped); the last column is the separate \emph{SCARF} recipe. ``Channel spread'' is the
+best$-$worst across the input-masking channels available to that arm --- a measure of how much
+the encoder cares about \emph{which} channel is used. \emph{Takeaway: the advantage clearly
+survives the SCARF recipe ($+3.4$ points, $p<0.001$); but at this (spec) tier the spline's
+channel spread ($0.0099$) is \emph{not} clearly larger than the plain arm's ($0.0089$), so a
+spline-specific channel sensitivity is not yet established (it is, at full tier:
+Section~\ref{sec:promotion}).}}
 \label{tab:e5}
+\begin{tabular}{lcccc c}
+\toprule
+ & \multicolumn{3}{c}{input-masking channel} & SCARF & channel \\
+\cmidrule(lr){2-4}
+arm & input & resample & contribution & (separate recipe) & spread \\
+\midrule
+\splinen{} & 0.7815 & 0.7777 & \textbf{0.7876} & \textbf{0.7393} & 0.0099 \\
+\plainn{}  & 0.7588 & 0.7499 & n/a (linear)     & 0.7050 & 0.0089 \\
+\midrule
+\multicolumn{6}{l}{\footnotesize SCARF gap (\splinen{}$-$\plainn{}) $=+0.0342$, paired bootstrap $p<0.001$.} \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \textbf{Result in plain English (honest).} The bankable spec-tier result is robustness: under
@@ -962,8 +1048,24 @@ this is where the line concludes --- the advantage is conditional on high label 
 %======================================================================
 \section{Full-Tier Promotion}\label{sec:promotion}
 %======================================================================
-The decisive steps were re-run at full tier (5 seeds, 100 epochs) to confirm the spec-tier
-decisions: P1 = premise (E1), P2 = curvature (E4), P3 = the open corruption question (E5).
+\paragraph{Why a separate promotion stage.} Experiments E1--E6 ran at the \emph{spec} tier
+(25 epochs, 3 seeds): cheap enough to test many ideas and make the branching decisions of the
+line, but short and noisy. Before any conclusion is trusted, the steps that the line actually
+\emph{turned on} are re-run at the \emph{full} tier (100 epochs, 5 seeds): longer training to
+convergence and more seeds for tighter significance. We promote three things, each tied to a
+decision the line made:
+\begin{itemize}
+  \item \textbf{P1 --- the premise (from E1):} does spline $\ge$ plain hold with more training
+    and more seeds, or was it a short-training artefact?
+  \item \textbf{P2 --- curvature (from E4):} does the curvature gain on the depth-driven
+    dataset survive to convergence, and does the plain weight-decay control still fail to
+    match it?
+  \item \textbf{P3 --- the open corruption question (from E5):} the spec tier could \emph{not}
+    establish a spline-specific channel sensitivity (the plain spread was comparable) and only
+    \emph{tentatively} saw the contribution channel help; full tier is where this is resolved.
+\end{itemize}
+A step is considered confirmed only if the full tier agrees with the spec-tier decision; where
+they disagree (as they do for one part of P3), we report the full-tier result as the verdict.
 
 \begin{table}[h]
 \centering\small
@@ -1009,15 +1111,21 @@ P3 & contribution $-$ input (the spec-tier trick) & $+0.0015$ (\textbf{self-repa
 \end{tabular}}
 \end{table}
 
-\paragraph{Validation honesty note.} An early analysis script accidentally grouped normal
-input-masking runs and SCARF runs together because both carried the internal label
-\texttt{mask\_channel="input"}. This made the contribution channel look stronger than it
-really was. After separating the SCARF runs from the channel comparison, the corrected
-full-tier result showed that contribution masking no longer provides a meaningful gain (the
-spline-input baseline is identical, $0.7874$, across all blocks, confirming the runs
-themselves are deterministic). The error was in result grouping, not in training; we report it
-because it prevented a false-positive claim. A separate validation note confirms the rebuilt
-pipeline reproduces independent earlier runs within seed noise.
+\paragraph{What the promotion shows (in plain English).} \textbf{P1} \emph{strengthens} the
+premise: with more training and seeds the spline encoder wins on all five core datasets ---
+yeast, a spec-tier loss, becomes a small significant win ($+0.006$) --- and the gaps remain
+largest on the high-label sets (bibtex $+8.7$, mediamill $+4.1$ points). \textbf{P2}
+\emph{upholds} the curvature finding: the gain peaks at an interior $\lc\approx 30$
+($+1.7$ points on test), and the plain weight-decay control still does essentially nothing
+($+0.001$), so the best spline system beats the best plain system by $+5.7$ points at parity.
+\textbf{P3} resolves the two E5 questions in \emph{different} directions, which is why we kept
+them separate: (i) the SCARF-style robustness holds ($+3.4$ points, $p<0.001$), and the
+channel-\emph{sensitivity} asymmetry that spec tier could not establish is now clear --- the
+spline's spread across masking channels ($0.0154$) is about $9\times$ the plain network's
+($0.0017$); but (ii) the contribution-masking \emph{trick} itself \emph{vanishes} to
+$+0.0015$ once the encoder is trained to convergence. We therefore report contribution masking
+as a spec-tier curiosity, \emph{not} a method (Section~\ref{sec:claim}), while the
+channel-sensitivity asymmetry and the SCARF robustness are confirmed.
 
 %======================================================================
 \section{Final Thesis Claim}\label{sec:claim}

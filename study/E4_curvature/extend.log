@@ -1,0 +1,7 @@
+[ext] mediamill plain wd=30 s42 val=0.7279 test=0.7246
+[ext] mediamill plain wd=30 s1337 val=0.7413 test=0.7285
+[ext] mediamill plain wd=30 s2024 val=0.7441 test=0.7346
+[ext] mediamill plain wd=100 s42 val=0.7290 test=0.7111
+[ext] mediamill plain wd=100 s1337 val=0.7198 test=0.7173
+[ext] mediamill plain wd=100 s2024 val=0.7193 test=0.7013
+done A:\UNI\CSE400\SPECTRA\study\E4_curvature\results\curv.csv

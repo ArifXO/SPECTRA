@@ -1,4 +1,46 @@
-# BUILD_NOTES.md — paper build record (revision 2)
+# BUILD_NOTES.md — paper build record (revision 3)
+
+## Revision 3 changes (this pass)
+
+- **Basis encoder explanation expanded** (§5.3): added the exact `D → 9D → w → 128` pipeline,
+  the frozen 9-channel-per-feature expansion, the "linear-map-over-the-expansion" justification
+  for why it is the right control, and the careful claim ("isolates the fixed interface
+  contribution while removing learnable depth" — not "isolates the whole spline effect").
+- **Heads documented true to code** (§5.3 + Fig. 1 caption): spline arm uses a **KAN** head,
+  plain/basis use an identical **linear** head; all encoders 2 layers, heads 1 layer.
+- **Architecture diagram (Fig. 4) rebuilt true to code**: real layer stacks with dimensions,
+  LayerNorm placement, and per-arm head type; fixed the column-overlap problem (explicit
+  column coordinates + `\resizebox`). Verified visually.
+- **Weight decay / δ implementation explained** (§5.7): δ is added to AdamW's *decoupled*
+  `weight_decay` coefficient (`WD=1e-4 + δ`), applied uniformly to all encoder+head params,
+  lr 1e-3, only on the plain arm; the spline arm's control is the curvature loss term instead.
+  Verified against `study/lib/core.py` line 158.
+- **Curvature & weight-decay tables now have matching rows** (§5.8): ran the missing plain
+  δ∈{30,100} (`study/E4_curvature/extend_wd.py`, mediamill, 3 seeds, 25 ep), so both arms now
+  sweep {0,1,3,10,30,100}. New values (mean test): δ=30 → 0.7292, δ=100 → 0.7099; figure
+  y-axis extended to show them.
+- **§6 full-tier explanation improved**: added a "why a separate promotion stage" framing and
+  a plain-English reading of P1/P2/P3.
+- **Validation note removed from §6** (per request).
+- **Corruption section deepened** (§5.9): new "where it acts" diagram (Fig. 8) distinguishing
+  input-space corruption from contribution masking on the spline layer-0 additive
+  decomposition $h^{(0)}=\sum_p\phi_p(x_p)$; each channel now states where it acts and why
+  contribution masking is run only on the spline arm (the per-feature *learned curve*; a plain
+  layer's per-feature term is a linear scaling). **E5 table rebuilt** as one clear table
+  (channels + SCARF + channel-spread).
+- Diagrams made **true to the code** throughout (2-layer encoder / 1-layer head, per-arm head
+  type, augmentation acting in input space vs contribution space).
+
+Verification of the new experiment: `study/E4_curvature/results/curv.csv` now contains
+plain δ rows for {0,1,3,10,30,100} (n=3 seeds each); numbers in Table 6 read directly from it.
+
+Compilation (rev 3): MiKTeX `pdflatex → bibtex → pdflatex → pdflatex`. **SUCCESS — 19 pages**;
+0 undefined refs/citations; 0 overfull hboxes > 25 pt; 21 citations resolved. Fig. 4 and
+Fig. 8 inspected visually.
+
+---
+
+## (Revision 2 record retained below)
 
 This revision restructured and corrected the report per a detailed review. It is an edit of
 the existing report, not a rewrite.

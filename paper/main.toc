@@ -22,23 +22,25 @@
 \contentsline {subsection}{\numberline {5.2}E1 --- Premise: is there an advantage?}{6}{subsection.5.2}%
 \contentsline {subsection}{\numberline {5.3}Architecture Primer: Plain vs Basis vs Spline}{7}{subsection.5.3}%
 \contentsline {paragraph}{Plain encoder.}{7}{section*.22}%
-\contentsline {paragraph}{Basis encoder.}{7}{section*.23}%
+\contentsline {paragraph}{Basis encoder (the control that splits the spline effect in two).}{7}{section*.23}%
 \contentsline {paragraph}{Spline / KAN encoder.}{7}{section*.24}%
-\contentsline {paragraph}{Why spline curves could help multi-label representations.}{8}{section*.27}%
+\contentsline {paragraph}{Heads (true to the implementation).}{8}{section*.25}%
+\contentsline {paragraph}{Why spline curves could help multi-label representations.}{8}{section*.28}%
 \contentsline {subsection}{\numberline {5.4}E2 --- Localization: where does the advantage come from?}{8}{subsection.5.4}%
 \contentsline {subsection}{\numberline {5.5}Geometry Primer: Alignment, Uniformity, Effective Rank}{9}{subsection.5.5}%
-\contentsline {subsection}{\numberline {5.6}E3 --- Geometry: what changes in the representation?}{9}{subsection.5.6}%
+\contentsline {subsection}{\numberline {5.6}E3 --- Geometry: what changes in the representation?}{10}{subsection.5.6}%
 \contentsline {subsection}{\numberline {5.7}Curvature Primer: Curvature, \ensuremath {\lambda _C}, Weight Decay, and $\delta $}{10}{subsection.5.7}%
-\contentsline {paragraph}{Curvature.}{10}{section*.30}%
-\contentsline {paragraph}{\ensuremath {\lambda _C}{} (curvature strength).}{10}{section*.31}%
-\contentsline {paragraph}{Weight decay (the MLP-side control).}{10}{section*.32}%
-\contentsline {paragraph}{$\delta $ (extra weight decay strength).}{10}{section*.33}%
+\contentsline {paragraph}{Curvature.}{10}{section*.31}%
+\contentsline {paragraph}{\ensuremath {\lambda _C}{} (curvature strength).}{11}{section*.32}%
+\contentsline {paragraph}{Weight decay (the MLP-side control).}{11}{section*.33}%
+\contentsline {paragraph}{$\delta $: how the extra weight decay is implemented (where and how).}{11}{section*.34}%
 \contentsline {subsection}{\numberline {5.8}E4 --- Curvature Exploitation}{11}{subsection.5.8}%
-\contentsline {subsection}{\numberline {5.9}Corruption Operator Primer: Input, Resample, Contribution, and SCARF}{12}{subsection.5.9}%
-\contentsline {subsection}{\numberline {5.10}E5 --- Corruption Operator}{12}{subsection.5.10}%
-\contentsline {subsection}{\numberline {5.11}E6 --- Generalization: when does the advantage appear?}{13}{subsection.5.11}%
-\contentsline {section}{\numberline {6}Full-Tier Promotion}{14}{section.6}%
-\contentsline {paragraph}{Validation honesty note.}{14}{section*.43}%
-\contentsline {section}{\numberline {7}Final Thesis Claim}{14}{section.7}%
-\contentsline {section}{\numberline {8}Future Work}{15}{section.8}%
-\contentsline {section}{\numberline {9}Conclusion}{16}{section.9}%
+\contentsline {subsection}{\numberline {5.9}Corruption Operator Primer: Input, Resample, Contribution, and SCARF}{13}{subsection.5.9}%
+\contentsline {subsection}{\numberline {5.10}E5 --- Corruption Operator}{13}{subsection.5.10}%
+\contentsline {subsection}{\numberline {5.11}E6 --- Generalization: when does the advantage appear?}{14}{subsection.5.11}%
+\contentsline {section}{\numberline {6}Full-Tier Promotion}{15}{section.6}%
+\contentsline {paragraph}{Why a separate promotion stage.}{15}{section*.42}%
+\contentsline {paragraph}{What the promotion shows (in plain English).}{15}{section*.45}%
+\contentsline {section}{\numberline {7}Final Thesis Claim}{16}{section.7}%
+\contentsline {section}{\numberline {8}Future Work}{17}{section.8}%
+\contentsline {section}{\numberline {9}Conclusion}{17}{section.9}%
