@@ -1,0 +1,22 @@
+[E5] mediamill spline input s42 test=0.7816
+[E5] mediamill spline input s1337 test=0.7725
+[E5] mediamill spline input s2024 test=0.7903
+[E5] mediamill spline contribution s42 test=0.7901
+[E5] mediamill spline contribution s1337 test=0.7836
+[E5] mediamill spline contribution s2024 test=0.7891
+[E5] mediamill spline resample s42 test=0.7720
+[E5] mediamill spline resample s1337 test=0.7819
+[E5] mediamill spline resample s2024 test=0.7791
+[E5] mediamill plain input s42 test=0.7662
+[E5] mediamill plain input s1337 test=0.7491
+[E5] mediamill plain input s2024 test=0.7612
+[E5] mediamill plain resample s42 test=0.7473
+[E5] mediamill plain resample s1337 test=0.7541
+[E5] mediamill plain resample s2024 test=0.7484
+[E5] mediamill spline scarf s42 test=0.7443
+[E5] mediamill spline scarf s1337 test=0.7332
+[E5] mediamill spline scarf s2024 test=0.7403
+[E5] mediamill plain scarf s42 test=0.7290
+[E5] mediamill plain scarf s1337 test=0.6932
+[E5] mediamill plain scarf s2024 test=0.6929
+done A:\UNI\CSE400\SPECTRA\study\E5_corruption\results\corruption.csv
