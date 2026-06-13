@@ -43,16 +43,21 @@ marked):**
 - The advantage survives a standard corruption-only augmentation recipe. *(E5 SCARF; promoted
   P3.)*
 
-**Weak / spec-tier only (not banked as confirmed):**
-- The contribution-marginalization masking channel helps the spline encoder (+0.6 pts at 25
-  epochs) — plausibly a training-efficiency effect that longer training erases; promoted to
-  full tier to resolve. *(E5.)*
+- The spline encoder is **more sensitive to how corruption is applied** than the plain one:
+  at full tier the spline's spread across masking channels is ~9× the plain network's
+  (0.0154 vs 0.0017). This was *not* visible at spec tier and was resolved by promotion
+  (P3) — the plain network's channel sensitivity shrinks with training while the spline's
+  persists, so the corruption operator is a genuinely spline-specific design surface.
+
+**Weak / resolved-negative:**
+- The contribution-marginalization masking channel helped at spec tier (+0.6 pts, 25
+  epochs) but **vanishes at full tier** (+0.15 pts, P3): a training-efficiency effect a
+  fully-trained encoder absorbs, not a real method. Reported, not banked.
 
 **Failed / not supported:**
-- A *universal* "spline beats plain" claim: it is **false** on low-label datasets (yeast,
-  image are losses). *(E1, E6.)*
-- A spline-specific corruption-*sensitivity* asymmetry: **not established** at spec tier
-  (plain shows comparable channel spread). *(E5.)*
+- A *universal* "spline beats plain" claim: it is **false** on low-label datasets (image is
+  a loss; yeast loses at spec but flips to a small win at full tier). The honest claim is
+  conditional on label count. *(E1, E6, P1.)*
 - Curvature as a general-purpose knob: it does **nothing** on interface-driven data. *(E4.)*
 
 **Open / promising but unproven:**
@@ -77,8 +82,22 @@ spline-exclusive design surface" remains unproven. This is why the result is mor
 KAN": it says *when* (many labels), *why* (interface + depth, with measured geometry), and
 *how to push on it* (curvature on the depth route), with the negative regimes stated plainly.
 
-## Full-tier promotion
+## Full-tier promotion (5 seeds, 100 epochs) — outcome
 
-The decisive steps — premise (P1), curvature exploitation (P2), and the open corruption
-question (P3) — were promoted to full tier (5 seeds, 100 epochs). Results and whether they
-uphold the spec-tier decisions are recorded in `E_promotion/PROMOTION.md`.
+The decisive steps were promoted; full results in `E_promotion/PROMOTION.md`. Summary:
+
+- **P1 premise — upheld and strengthened.** spline ≥ plain on **5/5** (every p < 0.001);
+  gaps still concentrate at high label count (mediamill +4.1 pts, bibtex +8.7 pts).
+- **P2 curvature — upheld.** Interior optimum at λ≈30, **+1.7 pts** on the spline arm; the
+  plain control (extra weight decay) does essentially nothing (+0.1 pt). Best spline system
+  beats best plain system by **+5.7 pts** at parity.
+- **P3 corruption — both questions resolved.** The channel-sensitivity **asymmetry is
+  confirmed** (spline ~9× the plain spread); the SCARF advantage holds (**+3.4 pts**, p≈0);
+  the contribution-marginalization trick **self-repairs to ~0**. So the corruption operator
+  is a spline-specific surface, but the one specific trick we tried on it is not a method.
+
+A process note kept for honesty: the first pass of the promotion analyzer mis-averaged the
+input-masking and SCARF runs together (both carry `mask_channel="input"`), which would have
+falsely reported the contribution trick as "holding". The raw runs are deterministic
+(identical across blocks); the analyzer was fixed to separate the SCARF runs, and the
+corrected numbers are above. This is logged in `VALIDATION.md`.

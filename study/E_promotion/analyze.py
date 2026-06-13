@@ -55,13 +55,15 @@ def main() -> None:
     # P3 corruption channels
     L += ["", "## P3 — corruption operator (E5 open question) at full tier, mediamill", "",
           "| arm | channel | test |", "|---|---|---|"]
+    # NOTE: scarf runs carry the default mask_channel="input"; exclude them (scarf="0")
+    # from the channel comparison or the input cell is contaminated with the scarf cell.
     sp_ch = {}
     for ch in ["input", "contribution", "resample"]:
-        t = col(rows, dataset="mediamill", arm="spline", block="P3", mask_channel=ch)
+        t = col(rows, dataset="mediamill", arm="spline", block="P3", mask_channel=ch, scarf="0")
         sp_ch[ch] = t.mean(); L.append(f"| spline | {ch} | {t.mean():.4f} |")
     pl_ch = {}
     for ch in ["input", "resample"]:
-        t = col(rows, dataset="mediamill", arm="plain", block="P3", mask_channel=ch)
+        t = col(rows, dataset="mediamill", arm="plain", block="P3", mask_channel=ch, scarf="0")
         pl_ch[ch] = t.mean(); L.append(f"| plain | {ch} | {t.mean():.4f} |")
     sks = col(rows, dataset="mediamill", arm="spline", block="P3", scarf="1")
     pks = col(rows, dataset="mediamill", arm="plain", block="P3", scarf="1")
@@ -77,7 +79,7 @@ def main() -> None:
 
     text = "\n".join(L) + "\n"
     (HERE / "PROMOTION.md").write_text(text, encoding="utf-8")
-    print(text)
+    print(text.encode("ascii", "replace").decode("ascii"))
 
 
 if __name__ == "__main__":

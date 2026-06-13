@@ -3,3 +3,109 @@
 [promo] yeast plain  s2024 test=0.6898
 [promo] yeast plain  s7 test=0.6888
 [promo] yeast plain  s9001 test=0.6856
+[promo] yeast spline  s42 test=0.7025
+[promo] yeast spline  s1337 test=0.6958
+[promo] yeast spline  s2024 test=0.6977
+[promo] yeast spline  s7 test=0.7001
+[promo] yeast spline  s9001 test=0.6958
+[promo] scene plain  s42 test=0.9390
+[promo] scene plain  s1337 test=0.9363
+[promo] scene plain  s2024 test=0.9368
+[promo] scene plain  s7 test=0.9397
+[promo] scene plain  s9001 test=0.9352
+[promo] scene spline  s42 test=0.9436
+[promo] scene spline  s1337 test=0.9394
+[promo] scene spline  s2024 test=0.9411
+[promo] scene spline  s7 test=0.9410
+[promo] scene spline  s9001 test=0.9382
+[promo] emotions plain  s42 test=0.8222
+[promo] emotions plain  s1337 test=0.8253
+[promo] emotions plain  s2024 test=0.8103
+[promo] emotions plain  s7 test=0.8232
+[promo] emotions plain  s9001 test=0.8170
+[promo] emotions spline  s42 test=0.8456
+[promo] emotions spline  s1337 test=0.8389
+[promo] emotions spline  s2024 test=0.8331
+[promo] emotions spline  s7 test=0.8211
+[promo] emotions spline  s9001 test=0.8499
+[promo] mediamill plain  s42 test=0.7636
+[promo] mediamill plain  s1337 test=0.7472
+[promo] mediamill plain  s2024 test=0.7544
+[promo] mediamill plain  s7 test=0.7214
+[promo] mediamill plain  s9001 test=0.7465
+[promo] mediamill spline  s42 test=0.7869
+[promo] mediamill spline  s1337 test=0.7861
+[promo] mediamill spline  s2024 test=0.7939
+[promo] mediamill spline  s7 test=0.7822
+[promo] mediamill spline  s9001 test=0.7878
+[promo] bibtex plain  s42 test=0.8273
+[promo] bibtex plain  s1337 test=0.8080
+[promo] bibtex plain  s2024 test=0.8027
+[promo] bibtex plain  s7 test=0.8224
+[promo] bibtex plain  s9001 test=0.8272
+[promo] bibtex spline  s42 test=0.9023
+[promo] bibtex spline  s1337 test=0.9041
+[promo] bibtex spline  s2024 test=0.9052
+[promo] bibtex spline  s7 test=0.9047
+[promo] bibtex spline  s9001 test=0.9056
+[promo] mediamill spline lambda_c=0.0 s42 test=0.7869
+[promo] mediamill spline lambda_c=0.0 s1337 test=0.7861
+[promo] mediamill spline lambda_c=0.0 s2024 test=0.7939
+[promo] mediamill spline lambda_c=0.0 s7 test=0.7822
+[promo] mediamill spline lambda_c=0.0 s9001 test=0.7878
+[promo] mediamill spline lambda_c=10.0 s42 test=0.7962
+[promo] mediamill spline lambda_c=10.0 s1337 test=0.8004
+[promo] mediamill spline lambda_c=10.0 s2024 test=0.8083
+[promo] mediamill spline lambda_c=10.0 s7 test=0.7959
+[promo] mediamill spline lambda_c=10.0 s9001 test=0.8052
+[promo] mediamill spline lambda_c=30.0 s42 test=0.8015
+[promo] mediamill spline lambda_c=30.0 s1337 test=0.7993
+[promo] mediamill spline lambda_c=30.0 s2024 test=0.8089
+[promo] mediamill spline lambda_c=30.0 s7 test=0.8046
+[promo] mediamill spline lambda_c=30.0 s9001 test=0.8076
+[promo] mediamill plain extra_wd=0.0 s42 test=0.7636
+[promo] mediamill plain extra_wd=0.0 s1337 test=0.7472
+[promo] mediamill plain extra_wd=0.0 s2024 test=0.7544
+[promo] mediamill plain extra_wd=0.0 s7 test=0.7214
+[promo] mediamill plain extra_wd=0.0 s9001 test=0.7465
+[promo] mediamill plain extra_wd=3.0 s42 test=0.7478
+[promo] mediamill plain extra_wd=3.0 s1337 test=0.7349
+[promo] mediamill plain extra_wd=3.0 s2024 test=0.7611
+[promo] mediamill plain extra_wd=3.0 s7 test=0.7612
+[promo] mediamill plain extra_wd=3.0 s9001 test=0.7326
+[promo] mediamill spline mask_channel=input s42 test=0.7869
+[promo] mediamill spline mask_channel=input s1337 test=0.7861
+[promo] mediamill spline mask_channel=input s2024 test=0.7939
+[promo] mediamill spline mask_channel=input s7 test=0.7822
+[promo] mediamill spline mask_channel=input s9001 test=0.7878
+[promo] mediamill spline mask_channel=contribution s42 test=0.7890
+[promo] mediamill spline mask_channel=contribution s1337 test=0.7949
+[promo] mediamill spline mask_channel=contribution s2024 test=0.7879
+[promo] mediamill spline mask_channel=contribution s7 test=0.7888
+[promo] mediamill spline mask_channel=contribution s9001 test=0.7840
+[promo] mediamill spline mask_channel=resample s42 test=0.7662
+[promo] mediamill spline mask_channel=resample s1337 test=0.7709
+[promo] mediamill spline mask_channel=resample s2024 test=0.7839
+[promo] mediamill spline mask_channel=resample s7 test=0.7692
+[promo] mediamill spline mask_channel=resample s9001 test=0.7772
+[promo] mediamill plain mask_channel=input s42 test=0.7636
+[promo] mediamill plain mask_channel=input s1337 test=0.7472
+[promo] mediamill plain mask_channel=input s2024 test=0.7544
+[promo] mediamill plain mask_channel=input s7 test=0.7214
+[promo] mediamill plain mask_channel=input s9001 test=0.7465
+[promo] mediamill plain mask_channel=resample s42 test=0.7418
+[promo] mediamill plain mask_channel=resample s1337 test=0.7425
+[promo] mediamill plain mask_channel=resample s2024 test=0.7561
+[promo] mediamill plain mask_channel=resample s7 test=0.7375
+[promo] mediamill plain mask_channel=resample s9001 test=0.7467
+[promo] mediamill spline scarf=True s42 test=0.7508
+[promo] mediamill spline scarf=True s1337 test=0.7538
+[promo] mediamill spline scarf=True s2024 test=0.7456
+[promo] mediamill spline scarf=True s7 test=0.7534
+[promo] mediamill spline scarf=True s9001 test=0.7524
+[promo] mediamill plain scarf=True s42 test=0.7302
+[promo] mediamill plain scarf=True s1337 test=0.7176
+[promo] mediamill plain scarf=True s2024 test=0.7108
+[promo] mediamill plain scarf=True s7 test=0.7132
+[promo] mediamill plain scarf=True s9001 test=0.7123
+done A:\UNI\CSE400\SPECTRA\study\E_promotion\results\promotion.csv
