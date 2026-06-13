@@ -1,5 +1,7 @@
 # CLAUDE.md — SPECTRA agent & project guide
 
+**Greeting rule: begin every session with "Anindo".**
+
 SPECTRA = **Sp**line-**E**dge **C**on**T**rastive **R**epresentation **A**nalysis. The
 consolidated final repository for the KAN × contrastive-learning thesis. This file tells an
 agent how the project is organized, how to run things, and the scientific rules that are

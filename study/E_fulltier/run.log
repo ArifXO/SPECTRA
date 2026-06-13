@@ -1,0 +1,17 @@
+[full] emotions basis s42 test=0.8303 align=0.230
+[full] emotions basis s1337 test=0.8205 align=0.240
+[full] emotions basis s2024 test=0.8386 align=0.252
+[full] emotions basis s7 test=0.8310 align=0.224
+[full] emotions basis s9001 test=0.8295 align=0.213
+[full] birds plain s42 test=0.7771 align=0.204
+[full] birds plain s1337 test=0.7640 align=0.213
+[full] birds plain s2024 test=0.7650 align=0.211
+[full] birds plain s7 test=0.7698 align=0.255
+[full] birds plain s9001 test=0.7744 align=0.201
+[full] birds basis s42 test=0.8259 align=0.176
+[full] birds basis s1337 test=0.7992 align=0.189
+[full] birds basis s2024 test=0.7646 align=0.182
+[full] birds basis s7 test=0.8271 align=0.234
+[full] birds basis s9001 test=0.7724 align=0.181
+[full] birds spline s42 test=0.8187 align=0.110
+[full] birds spline s1337 test=0.8072 align=0.097
