@@ -1,0 +1,17 @@
+cal500 train/val/test feature dim: (295, 68)
+[cal500] plain s42 test=0.5721 align=0.250
+[cal500] plain s1337 test=0.5781 align=0.248
+[cal500] plain s2024 test=0.5774 align=0.211
+[cal500] plain s7 test=0.5864 align=0.208
+[cal500] plain s9001 test=0.5908 align=0.213
+[cal500] basis s42 test=0.5720 align=0.274
+[cal500] basis s1337 test=0.5690 align=0.268
+[cal500] basis s2024 test=0.5543 align=0.262
+[cal500] basis s7 test=0.5590 align=0.244
+[cal500] basis s9001 test=0.5627 align=0.258
+[cal500] spline s42 test=0.5812 align=0.154
+[cal500] spline s1337 test=0.5713 align=0.153
+[cal500] spline s2024 test=0.5614 align=0.152
+[cal500] spline s7 test=0.5948 align=0.146
+[cal500] spline s9001 test=0.5843 align=0.162
+done A:\UNI\CSE400\SPECTRA\study\E_cal500\results\cal500.csv
