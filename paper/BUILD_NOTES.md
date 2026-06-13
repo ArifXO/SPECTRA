@@ -1,3 +1,37 @@
+# BUILD_NOTES.md — paper build record (revision 4)
+
+## Revision 4 changes (this pass)
+
+- **New full-tier runs** (`study/E_fulltier/run.py`, 100 ep, 5 seeds, 85 runs): the BASIS arm
+  on all nine datasets + PLAIN and SPLINE on the four E6 datasets (enron, delicious, birds,
+  image). Together with the existing P1 (plain/spline on the five core datasets) this gives a
+  complete 9 datasets x {plain,basis,spline} x 5-seed grid at full tier. Output:
+  `study/E_fulltier/results/fulltier.csv`; merged summary `study/E_fulltier/FULLTIER_SUMMARY.md`
+  (via `study/E_fulltier/analyze.py`).
+  Key full-tier results: spline >= plain on **9/9** datasets; Spearman(label count, gap)
+  **0.912, p=0.0006**; interface share sharpens (mediamill 0.06, delicious 0.30 = depth;
+  bibtex 0.75 = interface).
+- **§6 rewritten in depth** with subsections 6.1 (premise + dissection, all 9 datasets),
+  6.2 (curvature), 6.3 (corruption). **Old Table 10 (the cramped P2/P3 combo) dropped**;
+  replaced by clean separate tables (Table 10 = 9-dataset premise+dissection, Table 11 =
+  curvature, Table 12 = corruption), each with a plain-English reading.
+- **bibtex table added to the curvature section** (§5.8, Table~`tab:e4bibtex`): completed the
+  missing bibtex plain weight-decay δ={30,100} (`study/E4_curvature/extend_bibtex_wd.py`,
+  spec, 3 seeds) so the bibtex sweep matches the spline grid {0,1,3,10,30,100}. Result is the
+  interface-driven contrast (spline curvature flat; plain WD helps to δ=10 then collapses;
+  best spline 0.9023 > best plain 0.8748).
+- Abstract and §7 updated to the full-tier numbers (9/9, Spearman 0.912).
+
+Verification: all full-tier numbers read from `study/E_fulltier/results/fulltier.csv` +
+`study/E_promotion/results/promotion.csv` (block P1) via `analyze.py`; bibtex E4 numbers from
+`study/E4_curvature/results/curv.csv`. No hand-entered values.
+
+Compilation (rev 4): `pdflatex -> bibtex -> pdflatex -> pdflatex`. **SUCCESS — 20 pages**;
+0 undefined refs/citations; 0 overfull hboxes > 25 pt. Tables 10/11/12 and the bibtex E4 table
+inspected visually.
+
+---
+
 # BUILD_NOTES.md — paper build record (revision 3)
 
 ## Revision 3 changes (this pass)

@@ -2,7 +2,7 @@
 \contentsline {paragraph}{Self-supervised contrastive learning.}{2}{section*.2}%
 \contentsline {paragraph}{Why this is attractive --- and hard --- for tabular, multi-label data.}{2}{section*.3}%
 \contentsline {paragraph}{Why a plain MLP may struggle, and why spline edges are interesting.}{2}{section*.4}%
-\contentsline {paragraph}{This is not ``KAN instead of MLP''.}{2}{section*.5}%
+\contentsline {paragraph}{This is not ``KAN instead of MLP''.}{3}{section*.5}%
 \contentsline {paragraph}{Research question.}{3}{section*.6}%
 \contentsline {section}{\numberline {2}Literature Review and Rationale}{3}{section.2}%
 \contentsline {paragraph}{Contrastive objectives.}{3}{section*.7}%
@@ -10,23 +10,23 @@
 \contentsline {paragraph}{Kolmogorov--Arnold Networks and learnable edges.}{3}{section*.9}%
 \contentsline {paragraph}{Why curvature/smoothness is a meaningful regulariser.}{3}{section*.10}%
 \contentsline {paragraph}{Why multi-label tabular data is the right test bed.}{3}{section*.11}%
-\contentsline {section}{\numberline {3}Why These Datasets?}{3}{section.3}%
+\contentsline {section}{\numberline {3}Why These Datasets?}{4}{section.3}%
 \contentsline {subsection}{\numberline {3.1}Are there better free, accessible datasets?}{4}{subsection.3.1}%
 \contentsline {section}{\numberline {4}Overall Contrastive Learning Framework}{4}{section.4}%
 \contentsline {paragraph}{Views (augmentations).}{4}{section*.13}%
-\contentsline {paragraph}{Encoder, projection head, and the loss.}{4}{section*.14}%
+\contentsline {paragraph}{Encoder, projection head, and the loss.}{5}{section*.14}%
 \contentsline {paragraph}{Evaluation: frozen encoder + linear probe.}{5}{section*.16}%
 \contentsline {paragraph}{Geometry diagnostics (defined fully in Section~\ref {sec:geomprimer}).}{5}{section*.18}%
 \contentsline {section}{\numberline {5}Experimental Line E0--E6}{6}{section.5}%
 \contentsline {subsection}{\numberline {5.1}E0 --- Setup}{6}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}E1 --- Premise: is there an advantage?}{6}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.2}E1 --- Premise: is there an advantage?}{7}{subsection.5.2}%
 \contentsline {subsection}{\numberline {5.3}Architecture Primer: Plain vs Basis vs Spline}{7}{subsection.5.3}%
 \contentsline {paragraph}{Plain encoder.}{7}{section*.22}%
 \contentsline {paragraph}{Basis encoder (the control that splits the spline effect in two).}{7}{section*.23}%
-\contentsline {paragraph}{Spline / KAN encoder.}{7}{section*.24}%
+\contentsline {paragraph}{Spline / KAN encoder.}{8}{section*.24}%
 \contentsline {paragraph}{Heads (true to the implementation).}{8}{section*.25}%
 \contentsline {paragraph}{Why spline curves could help multi-label representations.}{8}{section*.28}%
-\contentsline {subsection}{\numberline {5.4}E2 --- Localization: where does the advantage come from?}{8}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.4}E2 --- Localization: where does the advantage come from?}{9}{subsection.5.4}%
 \contentsline {subsection}{\numberline {5.5}Geometry Primer: Alignment, Uniformity, Effective Rank}{9}{subsection.5.5}%
 \contentsline {subsection}{\numberline {5.6}E3 --- Geometry: what changes in the representation?}{10}{subsection.5.6}%
 \contentsline {subsection}{\numberline {5.7}Curvature Primer: Curvature, \ensuremath {\lambda _C}, Weight Decay, and $\delta $}{10}{subsection.5.7}%
@@ -35,12 +35,13 @@
 \contentsline {paragraph}{Weight decay (the MLP-side control).}{11}{section*.33}%
 \contentsline {paragraph}{$\delta $: how the extra weight decay is implemented (where and how).}{11}{section*.34}%
 \contentsline {subsection}{\numberline {5.8}E4 --- Curvature Exploitation}{11}{subsection.5.8}%
-\contentsline {subsection}{\numberline {5.9}Corruption Operator Primer: Input, Resample, Contribution, and SCARF}{13}{subsection.5.9}%
-\contentsline {subsection}{\numberline {5.10}E5 --- Corruption Operator}{13}{subsection.5.10}%
-\contentsline {subsection}{\numberline {5.11}E6 --- Generalization: when does the advantage appear?}{14}{subsection.5.11}%
-\contentsline {section}{\numberline {6}Full-Tier Promotion}{15}{section.6}%
-\contentsline {paragraph}{Why a separate promotion stage.}{15}{section*.42}%
-\contentsline {paragraph}{What the promotion shows (in plain English).}{15}{section*.45}%
-\contentsline {section}{\numberline {7}Final Thesis Claim}{16}{section.7}%
-\contentsline {section}{\numberline {8}Future Work}{17}{section.8}%
-\contentsline {section}{\numberline {9}Conclusion}{17}{section.9}%
+\contentsline {subsection}{\numberline {5.9}Corruption Operator Primer: Input, Resample, Contribution, and SCARF}{12}{subsection.5.9}%
+\contentsline {subsection}{\numberline {5.10}E5 --- Corruption Operator}{14}{subsection.5.10}%
+\contentsline {subsection}{\numberline {5.11}E6 --- Generalization: when does the advantage appear?}{15}{subsection.5.11}%
+\contentsline {section}{\numberline {6}Full-Tier Promotion}{16}{section.6}%
+\contentsline {subsection}{\numberline {6.1}P1 --- Premise and dissection at full tier (all nine datasets)}{16}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}P2 --- Curvature at full tier (mediamill)}{17}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}P3 --- Corruption operator at full tier (mediamill)}{17}{subsection.6.3}%
+\contentsline {section}{\numberline {7}Final Thesis Claim}{18}{section.7}%
+\contentsline {section}{\numberline {8}Future Work}{18}{section.8}%
+\contentsline {section}{\numberline {9}Conclusion}{19}{section.9}%
